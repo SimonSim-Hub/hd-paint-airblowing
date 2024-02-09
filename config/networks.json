@@ -1,0 +1,41 @@
+[
+  {
+    "name": "modbusTCP_AA_502",
+    "type": "ModbusTCP",
+    "ip": "192.168.10.169",
+    "port": 502,
+    "slaveId": 0,
+    "device": "device_AA_01",
+    "interval": 2000,
+    "timeOut": 1000
+  },
+  {
+    "name": "modbusTCP_BB_502",
+    "type": "ModbusTCP",
+    "ip": "192.168.10.169",
+    "port": 502,
+    "slaveId": 0,
+    "device": "device_BB_01",
+    "interval": 2000,
+    "timeOut": 1000
+  },
+  {
+    "name": "modbusTCP_CC_502",
+    "type": "ModbusTCP",
+    "ip": "192.168.10.169",
+    "port": 502,
+    "slaveId": 0,
+    "device": "device_CC_01",
+    "interval": 2000,
+    "timeOut": 1000
+  },
+  {
+    "name": "opcua_1",
+    "type": "OPCUA",
+    "ip": "192.168.10.169",
+    "port": 4840,
+    "device": "device_02",
+    "interval": 5000,
+    "timeOut": 1000
+  }
+]

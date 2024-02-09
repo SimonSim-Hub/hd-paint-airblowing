@@ -1,0 +1,22 @@
+[
+  {
+    "name": "worker_01",
+    "code": "dbWorker",
+    "enabled": true
+  },
+  {
+    "name": "worker_02",
+    "code": "queueWorker",
+    "enabled": true
+  },
+  {
+    "name": "worker_03",
+    "code": "memoryTagWorker",
+    "enabled": true
+  },
+  {
+    "name": "worker_04",
+    "code": "alarmCheckWorker",
+    "enabled": false
+  }
+]
