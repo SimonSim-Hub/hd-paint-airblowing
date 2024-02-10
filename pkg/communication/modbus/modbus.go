@@ -6,10 +6,12 @@ import (
 	"iotedge-master/pkg/common/communication"
 	"iotedge-master/pkg/common/util/convert"
 	"iotedge-master/pkg/config"
-	"log"
+	"iotedge-master/pkg/logger"
 	"strconv"
 	"time"
 )
+
+var log = logger.GetLogger()
 
 type ModbusClient struct {
 	Address string
@@ -33,7 +35,7 @@ func (client *ModbusClient) ConnectClient(networkConfig *config.ModbusTCPNetwork
 
 	err := client.handler.Connect()
 	if err != nil {
-		log.Printf("Failed to connect to Modbus server at %s: %v", client.Address, err)
+		log.Errorf("[pkg/communication/modbus/modbus.go] [ConnectClient()] 모드버스 클라이언트 연결 실패 - [%s]: %v", client.Address, err)
 		return err
 	}
 	return nil
@@ -54,7 +56,7 @@ func (client *ModbusClient) ReadTagData(tag config.Tag) (interface{}, error) {
 
 	baseAddress, err = strconv.ParseUint(tag.Address[1:], 10, 16)
 	if err != nil {
-		log.Printf("Error parsing address for tag %s: %v", tag.Name, err)
+		log.Errorf("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그주소 파싱 오류 - [%s]: %v", tag.Name, err)
 		return nil, err
 	}
 
@@ -62,7 +64,7 @@ func (client *ModbusClient) ReadTagData(tag config.Tag) (interface{}, error) {
 
 	quantity, err := communication.GetRegisterLength(tag.Type)
 	if err != nil {
-		log.Printf("Error determining quantity for tag %s with type %s: %v", tag.Name, tag.Type, err)
+		log.Errorf("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그 길이 설정 오류 - [%s] [%s] : %v", tag.Name, tag.Type, err)
 		return nil, err
 	}
 
@@ -75,19 +77,19 @@ func (client *ModbusClient) ReadTagData(tag config.Tag) (interface{}, error) {
 	}
 
 	if err != nil {
-		log.Printf("Error reading data for tag %s: %v", tag.Name, err)
+		log.Errorf("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그 데이터 읽기 오류 - [%s] : %v", tag.Name, err)
 		return nil, err
 	}
 
 	convertedValue, err := communication.ConvertToType(results, tag.Type)
 	if err != nil {
-		log.Printf("Error converting data for tag %s: %v", tag.Name, err)
+		log.Errorf("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그 데이터 변환 오류 - [%s] : %v", tag.Name, err)
 		return nil, err
 	}
 
 	scaledValue, err := communication.ApplyScaling(convertedValue, tag)
 	if err != nil {
-		log.Printf("Error applying scaling for tag %s: %v", tag.Name, err)
+		log.Errorf("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그 데이터 스케일링 오류 - [%s] : %v", tag.Name, err)
 		return nil, err
 	}
 

@@ -3,8 +3,10 @@ package config
 import (
 	"encoding/json"
 	"io/ioutil"
-	"log"
+	"iotedge-master/pkg/logger"
 )
+
+var log = logger.GetLogger()
 
 type Device struct {
 	Name    string `json:"name"`
@@ -54,19 +56,19 @@ type ConfigData struct {
 func InitConfig(devicesFile, networksFile, tagsFile string) (*ConfigData, error) {
 	devices, err := ReadDevicesConfig(devicesFile)
 	if err != nil {
-		log.Printf("Failed to read devices config: %v", err)
+		log.Errorf("[pkg/config/config.go] [InitConfig()] 디바이스 설정 파일 읽기 오류 : %v", err)
 		return nil, err
 	}
 
 	networks, err := ReadNetworksConfig(networksFile)
 	if err != nil {
-		log.Printf("Failed to read networks config: %v", err)
+		log.Errorf("[pkg/config/config.go] [InitConfig()] 네트워크 설정 파일 읽기 오류 : %v", err)
 		return nil, err
 	}
 
 	tags, err := ReadTagsConfig(tagsFile)
 	if err != nil {
-		log.Printf("Failed to read tags config: %v", err)
+		log.Errorf("[pkg/config/config.go] [InitConfig()] 태그 설정 파일 읽기 오류 : %v", err)
 		return nil, err
 	}
 
@@ -94,13 +96,13 @@ func ReadDevicesConfig(filename string) ([]Device, error) {
 func ReadNetworksConfig(filename string) ([]Network, error) {
 	bytes, err := ioutil.ReadFile(filename)
 	if err != nil {
-		log.Printf("Error reading %s file: %v", filename, err)
+		log.Errorf("[pkg/config/config.go] [ReadNetworksConfig()] 네트워크 설정 파일 읽기 오류 %s file: %v", filename, err)
 		return nil, err
 	}
 
 	var rawNetworks []map[string]interface{}
 	if err := json.Unmarshal(bytes, &rawNetworks); err != nil {
-		log.Printf("Error unmarshalling %s file: %v", filename, err)
+		log.Errorf("[pkg/config/config.go] [ReadNetworksConfig()] JSON 언마샬링 오류: %s 파일: %v", filename, err)
 		return nil, err
 	}
 
@@ -108,7 +110,7 @@ func ReadNetworksConfig(filename string) ([]Network, error) {
 	for _, rawNetwork := range rawNetworks {
 		networkType, ok := rawNetwork["type"].(string)
 		if !ok {
-			log.Printf("Unable to assert network type for network: %+v", rawNetwork)
+			log.Errorf("[pkg/config/config.go] [ReadNetworksConfig()] 네트워크 언마샬링 오류: %v", err)
 			continue
 		}
 
@@ -119,12 +121,12 @@ func ReadNetworksConfig(filename string) ([]Network, error) {
 		case "OPCUA":
 			network = &OPCUANetwork{}
 		default:
-			log.Printf("Unsupported network type: %s", networkType)
+			log.Errorf("[pkg/config/config.go] [ReadNetworksConfig()] 지원하지 않는 네트워크 타입: %s", networkType)
 			continue
 		}
 
 		if err := json.Unmarshal(toJSON(rawNetwork), &network); err != nil {
-			log.Printf("Error unmarshalling network: %v", err)
+			log.Errorf("[pkg/config/config.go] [ReadNetworksConfig()] 네트워크 언마샬링 오류: %v", err)
 			continue
 		}
 
@@ -137,14 +139,14 @@ func ReadNetworksConfig(filename string) ([]Network, error) {
 func ReadTagsConfig(filePath string) ([]Tag, error) {
 	bytes, err := ioutil.ReadFile(filePath)
 	if err != nil {
-		log.Printf("Error reading %s file: %v", filePath, err)
+		log.Errorf("[pkg/config/config.go] [ReadTagsConfig()] 태그 설정 파일 읽기 오류: %s 파일: %v", filePath, err)
 		return nil, err
 	}
 
 	var tags []Tag
 	err = json.Unmarshal(bytes, &tags)
 	if err != nil {
-		log.Printf("Error unmarshalling %s file: %v", filePath, err)
+		log.Errorf("[pkg/config/config.go] [ReadTagsConfig()] 태그 JSON 언마샬링 오류: %s 파일: %v", filePath, err)
 		return nil, err
 	}
 
@@ -154,7 +156,7 @@ func ReadTagsConfig(filePath string) ([]Tag, error) {
 func toJSON(v interface{}) []byte {
 	bytes, err := json.Marshal(v)
 	if err != nil {
-		log.Printf("Error marshalling to JSON: %v", err)
+		log.Errorf("[pkg/config/config.go] [toJSON()] JSON 마샬링 오류: %v", err)
 		return nil
 	}
 	return bytes

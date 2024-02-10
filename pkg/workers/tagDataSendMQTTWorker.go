@@ -4,8 +4,10 @@ import (
 	"fmt"
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 	"iotedge-master/pkg/config"
-	"log"
+	"iotedge-master/pkg/logger"
 )
+
+var log = logger.GetLogger()
 
 type TagDataSendMQTTRequest struct {
 	Tag         config.Tag
@@ -37,9 +39,9 @@ func TagDataSendMQTTWorker(client mqtt.Client) {
 		token := client.Publish("TopicTestRECV", 0, false, messageBody)
 		token.Wait()
 		if token.Error() != nil {
-			log.Printf("메시지 전송 실패: %v", token.Error())
+			logger.LogInfoWithThrottle("메시지 전송 실패: %v", token.Error())
 		} else {
-			log.Printf("MQTT로 메시지 전송됨: %s", messageBody)
+			log.Debugf("MQTT로 메시지 전송됨: %s", messageBody)
 		}
 	}
 }

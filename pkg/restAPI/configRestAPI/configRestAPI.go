@@ -9,17 +9,16 @@ import (
 )
 
 type Config struct {
-	// 설정 구조에 맞게 필드를 정의하세요.
 	Setting1 string `json:"setting1"`
 	Setting2 int    `json:"setting2"`
 }
 
-// 설정 파일 경로 구성
 var configPaths = map[string]string{
 	"devices":  "config/devices.json",
 	"networks": "config/networks.json",
 	"tags":     "config/tags.json",
 	"workers":  "config/workers.json",
+	"logger":   "config/logger.json",
 }
 
 func Init() {

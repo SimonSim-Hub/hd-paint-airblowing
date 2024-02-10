@@ -3,7 +3,6 @@ package workers
 import (
 	"iotedge-master/pkg/config"
 	"iotedge-master/pkg/database/postgreSQL"
-	"log"
 )
 
 type TagDataDBInsertRequest struct {

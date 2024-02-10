@@ -1,0 +1,8 @@
+{
+  "level": "info",
+  "path": "logs",
+  "maxSize": 10,
+  "maxBackups": 10,
+  "maxAge": 28,
+  "compress": true
+}
