@@ -14,13 +14,12 @@ type TagDataSendMQTTRequest struct {
 }
 
 var (
-	TagDataSendMQTTQueue = make(chan TagDataSendMQTTRequest, 10000) // MQTT로 전송할 태그 데이터를 위한 채널
+	TagDataSendMQTTQueue = make(chan TagDataSendMQTTRequest, 10000)
 )
 
-// InitTagDataSendMQTTWorkers initializes the workers for sending tag data to MQTT broker.
 func InitTagDataSendMQTTWorkers() {
 	opts := mqtt.NewClientOptions().AddBroker("tcp://192.168.10.44:1883")
-	opts.SetClientID("SIMON_SIM") // 클라이언트 ID 설정
+	opts.SetClientID("SIMON_SIM")
 
 	client := mqtt.NewClient(opts)
 	if token := client.Connect(); token.Wait() && token.Error() != nil {
@@ -32,7 +31,6 @@ func InitTagDataSendMQTTWorkers() {
 	}
 }
 
-// TagDataSendMQTTWorker processes data from its own queue and sends it to MQTT broker.
 func TagDataSendMQTTWorker(client mqtt.Client) {
 	for request := range TagDataSendMQTTQueue {
 		messageBody := fmt.Sprintf("Tag: %s, Value: %v, Time: %s", request.Tag.Name, request.ScaledValue, request.Otime)

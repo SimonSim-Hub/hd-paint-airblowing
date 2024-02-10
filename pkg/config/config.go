@@ -6,14 +6,11 @@ import (
 	"log"
 )
 
-// Device 구조체 정의
 type Device struct {
 	Name    string `json:"name"`
 	Enabled bool   `json:"enabled"`
 }
 
-// Network 구조체 정의
-// ModbusTCPNetwork 구조체는 ModbusTCP 네트워크 설정을 정의합니다.
 type ModbusTCPNetwork struct {
 	Name     string `json:"name"`
 	Type     string `json:"type"`
@@ -25,7 +22,6 @@ type ModbusTCPNetwork struct {
 	Timeout  int    `json:"timeOut"`
 }
 
-// OPCUANetwork 구조체는 OPC UA 네트워크 설정을 정의합니다.
 type OPCUANetwork struct {
 	Name     string `json:"name"`
 	Type     string `json:"type"`
@@ -36,7 +32,6 @@ type OPCUANetwork struct {
 	Timeout  int    `json:"timeOut"`
 }
 
-// Tag 구조체는 tags.json 파일의 각 항목에 대응합니다.
 type Tag struct {
 	Name    string  `json:"name"`
 	Code    string  `json:"code"`
@@ -48,9 +43,39 @@ type Tag struct {
 	Offset  float32 `json:"offset"`
 }
 
-// Network 인터페이스는 ModbusTCPNetwork와 OPCUANetwork의 공통적인 메서드를 위한 인터페이스입니다.
-// 이 예시에서는 구현된 메서드가 없지만, 필요에 따라 추가할 수 있습니다.
 type Network interface{}
+
+type ConfigData struct {
+	Devices  []Device
+	Networks []Network
+	Tags     []Tag
+}
+
+func InitConfig(devicesFile, networksFile, tagsFile string) (*ConfigData, error) {
+	devices, err := ReadDevicesConfig(devicesFile)
+	if err != nil {
+		log.Printf("Failed to read devices config: %v", err)
+		return nil, err
+	}
+
+	networks, err := ReadNetworksConfig(networksFile)
+	if err != nil {
+		log.Printf("Failed to read networks config: %v", err)
+		return nil, err
+	}
+
+	tags, err := ReadTagsConfig(tagsFile)
+	if err != nil {
+		log.Printf("Failed to read tags config: %v", err)
+		return nil, err
+	}
+
+	return &ConfigData{
+		Devices:  devices,
+		Networks: networks,
+		Tags:     tags,
+	}, nil
+}
 
 func ReadDevicesConfig(filename string) ([]Device, error) {
 	var devices []Device
@@ -109,7 +134,6 @@ func ReadNetworksConfig(filename string) ([]Network, error) {
 	return networks, nil
 }
 
-// ReadTagsConfig 함수는 tags.json 파일을 읽어 Tag 슬라이스로 변환합니다.
 func ReadTagsConfig(filePath string) ([]Tag, error) {
 	bytes, err := ioutil.ReadFile(filePath)
 	if err != nil {
@@ -127,7 +151,6 @@ func ReadTagsConfig(filePath string) ([]Tag, error) {
 	return tags, nil
 }
 
-// toJSON 함수는 map[string]interface{}를 JSON 바이트 슬라이스로 변환합니다.
 func toJSON(v interface{}) []byte {
 	bytes, err := json.Marshal(v)
 	if err != nil {

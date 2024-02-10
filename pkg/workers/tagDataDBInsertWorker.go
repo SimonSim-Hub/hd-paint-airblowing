@@ -16,21 +16,18 @@ var (
 	TagDataDBInsertQueue = make(chan TagDataDBInsertRequest, 10000)
 )
 
-// InitTagDataDBInsertDBWorkers initializes the worker queue for saving tag data to the database.
 func InitTagDataDBInsertDBWorkers() {
 	for i := 0; i < 5; i++ {
 		go TagDataDBInsertDBWorker()
 	}
 }
 
-// TagDataDBInsertDBWorker processes data from its own queue and DBInserts it to the database.
 func TagDataDBInsertDBWorker() {
 	for request := range TagDataDBInsertQueue {
 		DBInsertTagDataToDatabase(request.Tag, request.ScaledValue, request.Otime)
 	}
 }
 
-// DBInsertTagDataToDatabase DBInserts the given tag data to the database and then closes the database connection.
 func DBInsertTagDataToDatabase(tag config.Tag, newValue interface{}, otime string) {
 	dbConfig := postgreSQL.DBConfig{
 		Host:     "127.0.0.1",

@@ -60,28 +60,6 @@ func (client *ModbusClient) ReadTagData(tag config.Tag) (interface{}, error) {
 
 	startAddress = uint16(baseAddress - 1)
 
-	/*switch registerType {
-	case '4':
-		baseAddress, err = strconv.ParseUint(tag.Address[1:], 10, 16)
-		if err != nil {
-			log.Printf("Error parsing address for tag %s: %v", tag.Name, err)
-			return nil, err
-		}
-
-		startAddress = uint16(baseAddress - 1)
-	case '3':
-		baseAddress, err = strconv.ParseUint(tag.Address[1:], 10, 16)
-		if err != nil {
-			log.Printf("Error parsing address for tag %s: %v", tag.Name, err)
-			return nil, err
-		}
-
-		startAddress = uint16(baseAddress - 1)
-	default:
-		return nil, fmt.Errorf("unsupported register type '%c' for tag %s", registerType, tag.Name)
-	}*/
-
-	// 데이터 타입에 따라 읽을 레지스터의 수 결정
 	quantity, err := communication.GetRegisterLength(tag.Type)
 	if err != nil {
 		log.Printf("Error determining quantity for tag %s with type %s: %v", tag.Name, tag.Type, err)
@@ -101,35 +79,26 @@ func (client *ModbusClient) ReadTagData(tag config.Tag) (interface{}, error) {
 		return nil, err
 	}
 
-	// 데이터 변환
 	convertedValue, err := communication.ConvertToType(results, tag.Type)
 	if err != nil {
 		log.Printf("Error converting data for tag %s: %v", tag.Name, err)
 		return nil, err
 	}
 
-	// fmt.Printf("Tag - Name: %s, Code: %s, Device: %s, Address: %s, Value: %v\n", tag.Name, tag.Code, tag.Device, tag.Address, convertedValue)
-
-	// 스케일링 적용
 	scaledValue, err := communication.ApplyScaling(convertedValue, tag)
 	if err != nil {
 		log.Printf("Error applying scaling for tag %s: %v", tag.Name, err)
 		return nil, err
 	}
 
-	// fmt.Printf("Tag - Name: %s, Code: %s, Device: %s, Address: %s, Scaled Value: %v\n", tag.Name, tag.Code, tag.Device, tag.Address, scaledValue)
-
-	// 필요한 경우 여기에서 further processing을 수행할 수 있습니다.
 	return scaledValue, nil
 }
 
-// ReadHoldingRegisters는 주어진 시작 주소에서부터 지정된 수의 holding 레지스터를 읽습니다.
 func (client *ModbusClient) ReadHoldingRegisters(startAddress, quantity uint16) ([]byte, error) {
 	mbClient := modbus.NewClient(client.handler)
 	return mbClient.ReadHoldingRegisters(startAddress, quantity)
 }
 
-// ReadInputRegisters는 주어진 시작 주소에서부터 지정된 수의 input 레지스터를 읽습니다.
 func (client *ModbusClient) ReadInputRegisters(startAddress, quantity uint16) ([]byte, error) {
 	mbClient := modbus.NewClient(client.handler)
 	return mbClient.ReadInputRegisters(startAddress, quantity)
