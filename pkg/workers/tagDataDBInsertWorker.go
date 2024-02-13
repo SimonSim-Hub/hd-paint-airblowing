@@ -1,8 +1,10 @@
 package workers
 
 import (
+	"iotedge-master/pkg/common/globals/deviceInfo"
 	"iotedge-master/pkg/config"
 	"iotedge-master/pkg/database/postgreSQL"
+	"iotedge-master/pkg/logger"
 )
 
 type TagDataDBInsertRequest struct {
@@ -38,7 +40,9 @@ func DBInsertTagDataToDatabase(tag config.Tag, newValue interface{}, otime strin
 
 	db := postgreSQL.NewDBClient(dbConfig)
 
-	_, err := db.Exec("INSERT INTO sensor_data_ft (name, value, otime) VALUES ($1, $2, $3)", tag.Name, newValue, otime)
+	logger.LogInfoWithThrottle("[%s] DB에 데이터 저장 중.", tag.Name)
+
+	_, err := db.Exec("INSERT INTO sensor_data_tt (otime, mac, name, value) VALUES ($1, $2, $3, $4)", otime, deviceInfo.MACAddress, tag.Name, newValue)
 	if err != nil {
 		log.Printf("Failed to insert data: %v", err)
 		return

@@ -33,12 +33,12 @@ var (
 func init() {
 	config, err := loadConfig("config/logger.json")
 	if err != nil {
-		log.Fatalf("Failed to load logger config: %v", err)
+		log.Errorf("[pkg/logger/logger.go] [init()] 로그 설정 파일 열기 오류: %v", err)
 	}
 
 	level, err := logrus.ParseLevel(config.Level)
 	if err != nil {
-		log.Fatalf("Invalid log level: %v", err)
+		log.Errorf("[pkg/logger/logger.go] [init()] 잘못된 로그 레벨: %v", err)
 	}
 	log.SetLevel(level)
 
@@ -82,7 +82,7 @@ func (lt *LogThrottle) ShouldLog(message string) bool {
 		// 1분 이내에 이미 로그가 출력된 경우
 		return false
 	}
-	// 마지막 로그 시간 업데이트
+
 	lt.lastLogTime[message] = now
 	return true
 }

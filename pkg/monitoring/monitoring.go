@@ -6,10 +6,12 @@ import (
 	timeUtil "iotedge-master/pkg/common/util/time"
 	"iotedge-master/pkg/communication/modbus"
 	"iotedge-master/pkg/config"
+	"iotedge-master/pkg/logger"
 	"iotedge-master/pkg/workers"
-	"log"
 	"time"
 )
+
+var log = logger.GetLogger()
 
 type WorkerConfigEntry struct {
 	Name    string `json:"name"`
@@ -25,7 +27,7 @@ func MonitorModbusTCPAndPrintTags(network *config.ModbusTCPNetwork, tags []confi
 	client := modbus.NewModbusClient()
 	err := client.ConnectClient(network)
 	if err != nil {
-		log.Fatalf("Failed to connect Modbus TCP client: %v", err)
+		log.Errorf("[pkg/monitoring/monitoring.go] [MonitorModbusTCPAndPrintTags()] Modbus TCP 연결 실패: %v", err)
 		return
 	}
 	defer client.CloseClient()
@@ -67,7 +69,7 @@ func PrintModbusTags(client *modbus.ModbusClient, network *config.ModbusTCPNetwo
 
 		scaledValue, err := client.ReadTagData(tag)
 		if err != nil {
-			log.Printf("Error reading or processing data for tag %s: %v", tag.Name, err)
+			log.Errorf("[pkg/monitoring/monitoring.go] [PrintModbusTags()] 태그 데이터 읽기 오류: %s: %v", tag.Name, err)
 			continue
 		}
 
@@ -77,7 +79,7 @@ func PrintModbusTags(client *modbus.ModbusClient, network *config.ModbusTCPNetwo
 		if enabledWorkers["memoryTagWorker"] {
 			workers.TagDataMemoryUpdateQueue <- workers.TagDataMemoryUpdateRequest{Tag: tag, ScaledValue: scaledValue, Otime: otime}
 		}
-		if enabledWorkers["queueWorker"] { // 이 예제에서는 코드와 설명이 일치하지 않을 수 있으므로, 실제 코드에 맞게 조정하세요.
+		if enabledWorkers["queueWorker"] {
 			workers.TagDataSendMQTTQueue <- workers.TagDataSendMQTTRequest{Tag: tag, ScaledValue: scaledValue, Otime: otime}
 		}
 	}
@@ -95,11 +97,11 @@ func LoadWorkerConfig(filePath string) []WorkerConfigEntry {
 	var config []WorkerConfigEntry
 	bytes, err := ioutil.ReadFile(filePath)
 	if err != nil {
-		log.Fatalf("Failed to read worker config file: %v", err)
+		log.Errorf("[pkg/monitoring/monitoring.go] [LoadWorkerConfig()] 워커 설정파일 읽기 오류: %v", err)
 	}
 	err = json.Unmarshal(bytes, &config)
 	if err != nil {
-		log.Fatalf("Failed to unmarshal worker config: %v", err)
+		log.Errorf("[pkg/monitoring/monitoring.go] [LoadWorkerConfig()] 워커 설정파일 Unmarshal 오류: %v", err)
 	}
 	return config
 }
