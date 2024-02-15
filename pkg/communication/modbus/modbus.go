@@ -56,7 +56,7 @@ func (client *ModbusClient) ReadTagData(tag config.Tag) (interface{}, error) {
 
 	baseAddress, err = strconv.ParseUint(tag.Address[1:], 10, 16)
 	if err != nil {
-		log.Errorf("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그주소 파싱 오류 - [%s]: %v", tag.Name, err)
+		logger.LogInfoWithThrottle("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그주소 파싱 오류 - [%s]: %v", tag.Name, err)
 		return nil, err
 	}
 
@@ -64,7 +64,7 @@ func (client *ModbusClient) ReadTagData(tag config.Tag) (interface{}, error) {
 
 	quantity, err := communication.GetRegisterLength(tag.Type)
 	if err != nil {
-		log.Errorf("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그 길이 설정 오류 - [%s] [%s] : %v", tag.Name, tag.Type, err)
+		logger.LogInfoWithThrottle("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그 길이 설정 오류 - [%s] [%s] : %v", tag.Name, tag.Type, err)
 		return nil, err
 	}
 
@@ -77,19 +77,19 @@ func (client *ModbusClient) ReadTagData(tag config.Tag) (interface{}, error) {
 	}
 
 	if err != nil {
-		log.Errorf("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그 데이터 읽기 오류 - [%s] : %v", tag.Name, err)
+		logger.LogInfoWithThrottle("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그 데이터 읽기 오류 - [%s] : %v", tag.Name, err)
 		return nil, err
 	}
 
 	convertedValue, err := communication.ConvertToType(results, tag.Type)
 	if err != nil {
-		log.Errorf("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그 데이터 변환 오류 - [%s] : %v", tag.Name, err)
+		logger.LogInfoWithThrottle("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그 데이터 변환 오류 - [%s] : %v", tag.Name, err)
 		return nil, err
 	}
 
 	scaledValue, err := communication.ApplyScaling(convertedValue, tag)
 	if err != nil {
-		log.Errorf("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그 데이터 스케일링 오류 - [%s] : %v", tag.Name, err)
+		logger.LogInfoWithThrottle("[pkg/communication/modbus/modbus.go] [ReadTagData()] 태그 데이터 스케일링 오류 - [%s] : %v", tag.Name, err)
 		return nil, err
 	}
 
