@@ -7,6 +7,12 @@ import (
 	"iotedge-master/pkg/config"
 )
 
+// GetRegisterLength ********************************************************************************************
+// ********** 기능		: 지정된 데이터 타입에 따른 레지스터 길이 계산
+// ********** INPUT		: dataType string - 데이터 타입
+// ********** OUTPUT	: uint16, error - 필요한 레지스터의 수와 오류
+// ********** 비고		: 지원되지 않는 데이터 타입일 경우 오류 반환
+// ********************************************************************************************
 func GetRegisterLength(dataType string) (uint16, error) {
 	switch dataType {
 	case "int8", "uint8":
@@ -22,6 +28,12 @@ func GetRegisterLength(dataType string) (uint16, error) {
 	}
 }
 
+// ConvertToType ******************************************************************************
+// ********** 기능		: 바이트 슬라이스를 지정된 데이터 타입으로 변환
+// ********** INPUT		: results []byte - 원시 데이터, dataType string - 타겟 데이터 타입
+// ********** OUTPUT	: interface{}, error - 변환된 값과 오류
+// ********** 비고		: 지원되지 않는 데이터 타입일 경우 오류 반환
+// ********************************************************************************************
 func ConvertToType(results []byte, dataType string) (interface{}, error) {
 	buf := bytes.NewBuffer(results)
 
@@ -63,6 +75,12 @@ func ConvertToType(results []byte, dataType string) (interface{}, error) {
 	}
 }
 
+// ApplyScaling *******************************************************************************
+// ********** 기능		: 변환된 값에 스케일링 적용
+// ********** INPUT		: convertedValue interface{} - 변환된 값, tag config.Tag - 태그 설정
+// ********** OUTPUT	: interface{}, error - 스케일링된 값과 오류
+// ********** 비고		: 스케일링이 적용되지 않는 경우 원래 값 반환, 지원되지 않는 타입일 경우 오류 반환
+// ********************************************************************************************
 func ApplyScaling(convertedValue interface{}, tag config.Tag) (interface{}, error) {
 	if !tag.Scaling {
 		// 스케일링을 적용하지 않고 원래 값 반환

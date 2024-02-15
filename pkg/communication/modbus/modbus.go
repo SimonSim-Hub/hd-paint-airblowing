@@ -21,7 +21,7 @@ type ModbusClient struct {
 	isConnectionInProgress bool
 }
 
-// ********************************************************************************************
+// NewModbusClient ****************************************************************************
 // ********** 기능		: ModbusClient 구조체의 새 인스턴스를 생성하고 반환
 // ********** INPUT		: 없음
 // ********** OUTPUT	: *ModbusClient
@@ -31,7 +31,7 @@ func NewModbusClient() *ModbusClient {
 	return &ModbusClient{}
 }
 
-// ********************************************************************************************
+// ConnectClient ******************************************************************************
 // ********** 기능		: Modbus TCP 서버에 연결 시도
 // ********** INPUT		: *config.ModbusTCPNetwork - 연결 설정 정보를 담고 있는 구조체 포인터
 // ********** OUTPUT	: error - 연결 시도 중 발생한 오류
@@ -69,7 +69,7 @@ func (client *ModbusClient) ConnectClient(networkConfig *config.ModbusTCPNetwork
 	return nil
 }
 
-// ********************************************************************************************
+// CloseClient ********************************************************************************
 // ********** 기능		: Modbus TCP 서버 연결 해제
 // ********** INPUT		: 없음
 // ********** OUTPUT	: 없음
@@ -82,7 +82,7 @@ func (client *ModbusClient) CloseClient() {
 	}
 }
 
-// ********************************************************************************************
+// ReadTagData ********************************************************************************
 // ********** 기능		: 특정 태그에 대한 데이터를 읽음
 // ********** INPUT		: config.Tag - 읽을 태그의 설정 정보
 // ********** OUTPUT	: interface{}, error - 읽은 데이터와 발생한 오류
@@ -141,7 +141,7 @@ func (client *ModbusClient) ReadTagData(tag config.Tag) (interface{}, error) {
 	return scaledValue, nil
 }
 
-// ********************************************************************************************
+// ReadHoldingRegisters ***********************************************************************
 // ********** 기능		: Holding Registers에서 데이터 읽기
 // ********** INPUT		: startAddress uint16 - 시작 주소, quantity uint16 - 읽을 레지스터의 수
 // ********** OUTPUT	: []byte, error - 읽은 데이터와 발생한 오류
@@ -159,7 +159,7 @@ func (client *ModbusClient) ReadHoldingRegisters(startAddress, quantity uint16) 
 	return results, nil
 }
 
-// ********************************************************************************************
+// ReadInputRegisters *************************************************************************
 // ********** 기능		: Input Registers에서 데이터 읽기
 // ********** INPUT		: startAddress uint16 - 시작 주소, quantity uint16 - 읽을 레지스터의 수
 // ********** OUTPUT	: []byte, error - 읽은 데이터와 발생한 오류

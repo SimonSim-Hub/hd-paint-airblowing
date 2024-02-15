@@ -19,7 +19,7 @@ type WorkerConfigEntry struct {
 	Enabled bool   `json:"enabled"`
 }
 
-// ********************************************************************************************
+// MonitorModbusTCPAndReadTags ****************************************************************
 // ********** 함수기능	: Modbus TCP 프로토콜을 통해 태그 데이터 모니터링 및 읽기
 // ********** INPUT		: [network: ModbusTCPNetwork 구조체 포인터], [tags: 태그 배열]
 // ********** OUTPUT		: 없음
@@ -52,7 +52,7 @@ func MonitorModbusTCPAndReadTags(network *config.ModbusTCPNetwork, tags []config
 	}
 }
 
-// ********************************************************************************************
+// MonitorOPCUAAndReadTags *********************************************************************
 // ********** 함수기능	: OPC UA 프로토콜을 통해 태그 데이터 모니터링 및 읽기
 // ********** INPUT		: [network: OPCUANetwork 구조체 포인터], [tags: 태그 배열]
 // ********** OUTPUT	: 없음
@@ -69,7 +69,7 @@ func MonitorOPCUAAndReadTags(network *config.OPCUANetwork, tags []config.Tag) {
 	}
 }
 
-// ********************************************************************************************
+// ReadModbusTags *****************************************************************************
 // ********** 함수기능	: Modbus 태그 데이터 읽기 및 워커에 전달
 // ********** INPUT		: [client: ModbusClient 포인터], [network: ModbusTCPNetwork 구조체 포인터], [tags: 태그 배열], [otime: 문자열 형태의 시간]
 // ********** OUTPUT	: 없음
@@ -106,7 +106,7 @@ func ReadModbusTags(client *modbus.ModbusClient, network *config.ModbusTCPNetwor
 	}
 }
 
-// ********************************************************************************************
+// ReadOPCUATags ******************************************************************************
 // ********** 함수기능	: OPC UA 태그 데이터 읽기
 // ********** INPUT		: [network: OPCUANetwork 구조체 포인터], [tags: 태그 배열]
 // ********** OUTPUT	: 없음
@@ -117,7 +117,7 @@ func ReadOPCUATags(network *config.OPCUANetwork, tags []config.Tag) {
 	// OPC UA 태그 데이터 처리 로직
 }
 
-// ********************************************************************************************
+// LoadWorkerConfig ***************************************************************************
 // ********** 함수기능	: 워커 설정 파일 로드
 // ********** INPUT		: [filePath: 설정 파일 경로 문자열]
 // ********** OUTPUT	: [config: WorkerConfigEntry 배열]

@@ -4,5 +4,6 @@
   "maxSize": 10,
   "maxBackups": 10,
   "maxAge": 28,
-  "compress": true
+  "compress": true,
+  "throttleDuration": 60000
 }

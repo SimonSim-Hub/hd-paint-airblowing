@@ -53,6 +53,12 @@ type ConfigData struct {
 	Tags     []Tag
 }
 
+// InitConfig *********************************************************************************
+// ********** 기능		: 초기 설정 데이터 로드
+// ********** INPUT		: devicesFile, networksFile, tagsFile - 각각 디바이스, 네트워크, 태그 설정 파일의 경로
+// ********** OUTPUT	: *ConfigData, error - 설정 데이터 및 발생할 수 있는 오류
+// ********** 비고		: 설정 파일들을 읽어서 ConfigData 구조체를 생성하고 반환
+// ********************************************************************************************
 func InitConfig(devicesFile, networksFile, tagsFile string) (*ConfigData, error) {
 	devices, err := ReadDevicesConfig(devicesFile)
 	if err != nil {
@@ -79,6 +85,12 @@ func InitConfig(devicesFile, networksFile, tagsFile string) (*ConfigData, error)
 	}, nil
 }
 
+// ReadDevicesConfig **************************************************************************
+// ********** 기능		: 디바이스 설정 파일 읽기
+// ********** INPUT		: filename - 디바이스 설정 파일의 경로
+// ********** OUTPUT	: []Device, error - 디바이스 설정 목록 및 발생할 수 있는 오류
+// ********** 비고		: 지정된 파일에서 디바이스 설정을 읽어서 []Device로 반환
+// ********************************************************************************************
 func ReadDevicesConfig(filename string) ([]Device, error) {
 	var devices []Device
 	bytes, err := ioutil.ReadFile(filename)
@@ -92,7 +104,12 @@ func ReadDevicesConfig(filename string) ([]Device, error) {
 	return devices, nil
 }
 
-// ReadNetworksConfig 함수 수정
+// ReadNetworksConfig *************************************************************************
+// ********** 기능		: 네트워크 설정 파일 읽기
+// ********** INPUT		: filename - 네트워크 설정 파일의 경로
+// ********** OUTPUT	: []Network, error - 네트워크 설정 목록 및 발생할 수 있는 오류
+// ********** 비고		: 지정된 파일에서 네트워크 설정을 읽어서 다형성을 지원하는 []Network로 반환
+// ********************************************************************************************
 func ReadNetworksConfig(filename string) ([]Network, error) {
 	bytes, err := ioutil.ReadFile(filename)
 	if err != nil {
@@ -136,6 +153,12 @@ func ReadNetworksConfig(filename string) ([]Network, error) {
 	return networks, nil
 }
 
+// ReadTagsConfig *****************************************************************************
+// ********** 기능		: 태그 설정 파일 읽기
+// ********** INPUT		: filePath - 태그 설정 파일의 경로
+// ********** OUTPUT	: []Tag, error - 태그 설정 목록 및 발생할 수 있는 오류
+// ********** 비고		: 지정된 파일에서 태그 설정을 읽어서 []Tag로 반환
+// ********************************************************************************************
 func ReadTagsConfig(filePath string) ([]Tag, error) {
 	bytes, err := ioutil.ReadFile(filePath)
 	if err != nil {
@@ -153,6 +176,12 @@ func ReadTagsConfig(filePath string) ([]Tag, error) {
 	return tags, nil
 }
 
+// toJSON *************************************************************************************
+// ********** 기능		: 인터페이스를 JSON 바이트 슬라이스로 변환
+// ********** INPUT		: v - 마샬링할 인터페이스
+// ********** OUTPUT	: []byte - 인터페이스의 JSON 표현
+// ********** 비고		: 지정된 인터페이스를 JSON으로 마샬링. 오류 발생 시 로깅 후 nil 반환
+// ********************************************************************************************
 func toJSON(v interface{}) []byte {
 	bytes, err := json.Marshal(v)
 	if err != nil {
