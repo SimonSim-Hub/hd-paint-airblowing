@@ -22,7 +22,7 @@ type WorkerConfigEntry struct {
 // MonitorModbusTCPAndReadTags ****************************************************************
 // ********** 함수기능	: Modbus TCP 프로토콜을 통해 태그 데이터 모니터링 및 읽기
 // ********** INPUT		: [network: ModbusTCPNetwork 구조체 포인터], [tags: 태그 배열]
-// ********** OUTPUT		: 없음
+// ********** OUTPUT	: 없음
 // ********** 비고		: Modbus 클라이언트 연결 및 정기적 태그 데이터 조회
 // ********************************************************************************************
 func MonitorModbusTCPAndReadTags(network *config.ModbusTCPNetwork, tags []config.Tag) {

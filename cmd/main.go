@@ -1,7 +1,7 @@
 package main
 
 import (
-	"iotedge-master/pkg/initApp"
+	"iotedge-master/pkg/common/initApp"
 )
 
 func main() {

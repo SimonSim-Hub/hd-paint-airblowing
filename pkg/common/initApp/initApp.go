@@ -2,10 +2,10 @@ package initApp
 
 import (
 	"iotedge-master/pkg/common/globals/deviceInfo"
+	"iotedge-master/pkg/communication/restAPI/configRestAPI"
 	"iotedge-master/pkg/config"
 	"iotedge-master/pkg/logger"
 	"iotedge-master/pkg/monitoring"
-	"iotedge-master/pkg/restAPI/configRestAPI"
 )
 
 // Init ***************************************************************************************
