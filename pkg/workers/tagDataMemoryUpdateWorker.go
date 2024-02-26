@@ -2,7 +2,7 @@ package workers
 
 import (
 	"fmt"
-	"iotedge-master/pkg/config"
+	"iotedge-master/pkg/common/config"
 	"iotedge-master/pkg/logger"
 	"sync"
 )

@@ -5,8 +5,7 @@ import (
 	"fmt"
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 	"io/ioutil"
-	"iotedge-master/pkg/common/globals/deviceInfo"
-	"iotedge-master/pkg/config"
+	"iotedge-master/pkg/common/config"
 	"iotedge-master/pkg/logger"
 )
 
@@ -56,15 +55,8 @@ func TagDataSendMQTTWorker(client mqtt.Client) {
 		return
 	}
 
-	// MAC 주소 가져오기
-	macAddress, err := deviceInfo.GetMACAddress()
-	if err != nil {
-		logger.LogInfoWithThrottle("MAC 주소 가져오기 실패: %v", err)
-		return
-	}
-
 	// 토픽 이름 조합
-	topicName := fmt.Sprintf("%s_%s_%s", siteConfig.Name, macAddress, "TAG_DATA_CTOS")
+	topicName := fmt.Sprintf("%s_%s_%s", siteConfig.Name, config.MACAddress, "TAG_DATA_CTOS")
 
 	for request := range TagDataSendMQTTQueue {
 		messageBody := fmt.Sprintf("Tag: %s, Value: %v, Time: %s", request.Tag.Name, request.ScaledValue, request.Otime)

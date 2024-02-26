@@ -21,7 +21,7 @@ var configPaths = map[string]string{
 	"logger":   "config/logger.json",
 }
 
-func Init() {
+func InitConfigRestAPI() {
 	http.HandleFunc("/api/config/get/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" {
 			w.WriteHeader(http.StatusMethodNotAllowed)

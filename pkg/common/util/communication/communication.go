@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
-	"iotedge-master/pkg/config"
+	"iotedge-master/pkg/common/config"
 )
 
 // GetRegisterLength ********************************************************************************************

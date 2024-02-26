@@ -3,9 +3,9 @@ package modbus
 import (
 	"fmt"
 	"github.com/goburrow/modbus"
+	"iotedge-master/pkg/common/config"
 	"iotedge-master/pkg/common/util/communication"
 	"iotedge-master/pkg/common/util/convert"
-	"iotedge-master/pkg/config"
 	"iotedge-master/pkg/logger"
 	"strconv"
 	"time"

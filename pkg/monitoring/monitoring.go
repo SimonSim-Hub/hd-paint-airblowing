@@ -2,12 +2,11 @@ package monitoring
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/ioutil"
-	timeUtil "iotedge-master/pkg/common/util/time"
+	"iotedge-master/pkg/common/config"
 	"iotedge-master/pkg/communication/modbus"
-	"iotedge-master/pkg/config"
 	"iotedge-master/pkg/logger"
-	"iotedge-master/pkg/workers"
 	"time"
 )
 
@@ -19,110 +18,134 @@ type WorkerConfigEntry struct {
 	Enabled bool   `json:"enabled"`
 }
 
-// MonitorModbusTCPAndReadTags ****************************************************************
-// ********** 함수기능	: Modbus TCP 프로토콜을 통해 태그 데이터 모니터링 및 읽기
-// ********** INPUT		: [network: ModbusTCPNetwork 구조체 포인터], [tags: 태그 배열]
-// ********** OUTPUT	: 없음
-// ********** 비고		: Modbus 클라이언트 연결 및 정기적 태그 데이터 조회
-// ********************************************************************************************
-func MonitorModbusTCPAndReadTags(network *config.ModbusTCPNetwork, tags []config.Tag) {
-	log.Debug("[MonitorModbusTCPAndReadTags] 시작")
-	workers.InitTagDataMemoryUpdateWorkers()
-	workers.InitTagDataDBInsertDBWorkers()
-	workers.InitTagDataSendMQTTWorkers()
+func InitMonitoring() {
+	log := logger.GetLogger()
+	log.Info("[pkg/monitoring/monitoring.go] [InitMonitoring()] 모니터링 초기화 시작")
 
-	client := modbus.NewModbusClient()
-	err := client.ConnectClient(network)
-	if err != nil {
-		logger.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [MonitorModbusTCPAndReadTags] Modbus TCP 연결 실패: %v", err)
+	// config.GlobalConfig에서 모든 디바이스에 대해 반복
+	for _, device := range config.GlobalConfig.Devices {
+		// 디바이스 코드를 인자로 하여 각 디바이스마다 go루틴을 시작
+		go monitoringDevice(device.Code)
+	}
+
+	log.Info("[pkg/monitoring/monitoring.go] [InitMonitoring()] 모니터링 초기화 완료")
+}
+
+func monitoringDevice(deviceCode string) {
+	log := logger.GetLogger()
+	log.Infof("[pkg/monitoring/monitoring.go] [monitoringDevice()] 디바이스 모니터링 시작: %s", deviceCode)
+
+	deviceFound := false
+	var networkInterval int
+	var networkCode string
+
+	for _, device := range config.GlobalConfig.Devices {
+		if device.Code == deviceCode && device.Enabled {
+			for _, network := range config.GlobalConfig.Networks {
+				switch n := network.(type) {
+				case *config.ModbusTCPNetwork:
+					if n.ParentCode == device.Code {
+						deviceFound = true
+						networkInterval = n.Interval
+						networkCode = n.Code
+						log.Infof("[pkg/monitoring/monitoring.go] [monitoringDevice()] Modbus TCP 네트워크 모니터링 시작: %s", networkCode)
+					}
+				case *config.OPCUANetwork:
+					if n.ParentCode == device.Code {
+						deviceFound = true
+						networkInterval = n.Interval
+						networkCode = n.Code
+						log.Infof("[pkg/monitoring/monitoring.go] [monitoringDevice()] OPC UA 네트워크 모니터링 시작: %s", networkCode)
+					}
+				}
+			}
+			break
+		}
+	}
+
+	if deviceFound {
+		currentInterval := networkInterval
+		ticker := time.NewTicker(time.Duration(networkInterval) * time.Millisecond)
+
+		for {
+			select {
+			case <-ticker.C:
+				monitorModbusTCPAndReadTags(networkCode)
+
+				newInterval := getNetworkInterval(networkCode)
+
+				if newInterval != currentInterval {
+					ticker.Stop()
+					ticker = time.NewTicker(time.Duration(newInterval) * time.Millisecond)
+					currentInterval = newInterval
+				}
+			}
+		}
+	} else {
+		log.Infof("[monitoringDevice()] 활성화된 디바이스 또는 네트워크를 찾을 수 없음: %s", deviceCode)
+	}
+}
+
+func getNetworkInterval(networkCode string) int {
+	for _, network := range config.GlobalConfig.Networks {
+		switch n := network.(type) {
+		case *config.ModbusTCPNetwork:
+			if n.Code == networkCode {
+				return n.Interval
+			}
+		case *config.OPCUANetwork:
+			if n.Code == networkCode {
+				return n.Interval
+			}
+		}
+	}
+	return 0
+}
+
+func monitorModbusTCPAndReadTags(networkCode string) {
+
+	// 글로벌 변수에서 네트워크 설정 찾기
+	var networkConfig *config.ModbusTCPNetwork
+	for _, network := range config.GlobalConfig.Networks {
+		if n, ok := network.(*config.ModbusTCPNetwork); ok && n.Code == networkCode {
+			networkConfig = n
+			break
+		}
+	}
+
+	if networkConfig == nil {
+		log.Errorf("모드버스 TCP 네트워크 설정을 찾을 수 없습니다: %s", networkCode)
 		return
 	}
-	log.Info("[pkg/monitoring/monitoring.go] [MonitorModbusTCPAndReadTags] Modbus TCP 연결 성공")
-	defer client.CloseClient()
 
-	ticker := time.NewTicker(time.Millisecond * time.Duration(network.Interval))
-	defer ticker.Stop()
+	// ModbusTCP 클라이언트 생성 및 연결
+	modbusClient := modbus.NewModbusClient()
+	err := modbusClient.ConnectClient(networkConfig)
+	if err != nil {
+		log.Errorf("모드버스 TCP 클라이언트 연결 실패: %v", err)
+		return
+	}
+	defer modbusClient.CloseClient()
 
-	for {
-		select {
-		case <-ticker.C:
-			otime := timeUtil.GetCurrentTimeAsString()
-			ReadModbusTags(client, network, tags, otime)
+	log.Infof("모드버스 TCP 클라이언트 연결 성공: %s", networkConfig.Name)
+
+	// 해당 네트워크의 모든 태그 데이터 읽기
+	for _, tag := range config.GlobalConfig.Tags {
+		if tag.ParentCode == networkConfig.Code {
+			value, err := modbusClient.ReadTagData(tag)
+			if err != nil {
+				log.Errorf("태그 데이터 읽기 실패 - 태그명: %s, 오류: %v", tag.Name, err)
+				continue
+			}
+			fmt.Printf("태그명: %s, 값: %v\n", tag.Name, value)
 		}
 	}
 }
 
-// MonitorOPCUAAndReadTags *********************************************************************
-// ********** 함수기능	: OPC UA 프로토콜을 통해 태그 데이터 모니터링 및 읽기
-// ********** INPUT		: [network: OPCUANetwork 구조체 포인터], [tags: 태그 배열]
-// ********** OUTPUT	: 없음
-// ********** 비고		: 정기적 태그 데이터 조회
-// ********************************************************************************************
-func MonitorOPCUAAndReadTags(network *config.OPCUANetwork, tags []config.Tag) {
-	log.Debug("[pkg/monitoring/monitoring.go] [MonitorOPCUAAndReadTags] 시작")
-	ticker := time.NewTicker(time.Millisecond * time.Duration(network.Interval))
-	defer ticker.Stop()
+func monitorOPCUAAndReadTags(networkCode string) {
 
-	for {
-		<-ticker.C
-		ReadOPCUATags(network, tags)
-	}
 }
 
-// ReadModbusTags *****************************************************************************
-// ********** 함수기능	: Modbus 태그 데이터 읽기 및 워커에 전달
-// ********** INPUT		: [client: ModbusClient 포인터], [network: ModbusTCPNetwork 구조체 포인터], [tags: 태그 배열], [otime: 문자열 형태의 시간]
-// ********** OUTPUT	: 없음
-// ********** 비고		: 태그 데이터 읽기 실패시 로그 기록
-// ********************************************************************************************
-func ReadModbusTags(client *modbus.ModbusClient, network *config.ModbusTCPNetwork, tags []config.Tag, otime string) {
-	log.Debug("[pkg/monitoring/monitoring.go] [ReadModbusTags] 시작")
-	workerConfigs := LoadWorkerConfig("config/workers.json")
-	enabledWorkers := make(map[string]bool)
-	for _, wc := range workerConfigs {
-		enabledWorkers[wc.Code] = wc.Enabled
-	}
-
-	for _, tag := range tags {
-		if tag.Device != network.Device {
-			continue
-		}
-
-		scaledValue, err := client.ReadTagData(tag)
-		if err != nil {
-			logger.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [ReadModbusTags] 태그 데이터 읽기 오류: %s: %v", tag.Name, err)
-			continue
-		}
-
-		if enabledWorkers["dbWorker"] {
-			workers.TagDataDBInsertQueue <- workers.TagDataDBInsertRequest{Tag: tag, ScaledValue: scaledValue, Otime: otime}
-		}
-		if enabledWorkers["memoryTagWorker"] {
-			workers.TagDataMemoryUpdateQueue <- workers.TagDataMemoryUpdateRequest{Tag: tag, ScaledValue: scaledValue, Otime: otime}
-		}
-		if enabledWorkers["queueWorker"] {
-			workers.TagDataSendMQTTQueue <- workers.TagDataSendMQTTRequest{Tag: tag, ScaledValue: scaledValue, Otime: otime}
-		}
-	}
-}
-
-// ReadOPCUATags ******************************************************************************
-// ********** 함수기능	: OPC UA 태그 데이터 읽기
-// ********** INPUT		: [network: OPCUANetwork 구조체 포인터], [tags: 태그 배열]
-// ********** OUTPUT	: 없음
-// ********** 비고		: 현재 함수 내부 구현 없음
-// ********************************************************************************************
-func ReadOPCUATags(network *config.OPCUANetwork, tags []config.Tag) {
-	log.Debug("[pkg/monitoring/monitoring.go] [ReadOPCUATags] 시작")
-	// OPC UA 태그 데이터 처리 로직
-}
-
-// LoadWorkerConfig ***************************************************************************
-// ********** 함수기능	: 워커 설정 파일 로드
-// ********** INPUT		: [filePath: 설정 파일 경로 문자열]
-// ********** OUTPUT	: [config: WorkerConfigEntry 배열]
-// ********** 비고		: 설정 파일 읽기 및 JSON 파싱 오류 로그 기록
-// ********************************************************************************************
 func LoadWorkerConfig(filePath string) []WorkerConfigEntry {
 	log.Debug("[pkg/monitoring/monitoring.go] [LoadWorkerConfig] 시작")
 	var config []WorkerConfigEntry

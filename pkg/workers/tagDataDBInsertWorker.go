@@ -1,8 +1,7 @@
 package workers
 
 import (
-	"iotedge-master/pkg/common/globals/deviceInfo"
-	"iotedge-master/pkg/config"
+	"iotedge-master/pkg/common/config"
 	"iotedge-master/pkg/database/postgreSQL"
 )
 
@@ -64,7 +63,7 @@ func DBInsertTagDataToDatabase(tag config.Tag, newValue interface{}, otime strin
 
 	log.Debugf("[pkg/workers/tagDataDBInsertWorker.go] [DBInsertTagDataToDatabase] [%s] DB에 데이터 저장 시도 중", tag.Name) // 반복될 위험이 있는 로그에 Throttle 적용
 
-	_, err := db.Exec("INSERT INTO sensor_data_tt (otime, mac, name, value) VALUES ($1, $2, $3, $4)", otime, deviceInfo.MACAddress, tag.Name, newValue)
+	_, err := db.Exec("INSERT INTO sensor_data_tt (otime, mac, name, value) VALUES ($1, $2, $3, $4)", otime, config.MACAddress, tag.Name, newValue)
 	if err != nil {
 		log.Errorf("[pkg/workers/tagDataDBInsertWorker.go] [DBInsertTagDataToDatabase] 데이터 삽입 실패: %v", err)
 		return
