@@ -16,7 +16,7 @@
     "address": "30002",
     "type": "int16",
     "Scaling": true,
-    "Scale": 0.0001,
+    "Scale": 0.001,
     "offset": 0
   },
   {
@@ -52,57 +52,57 @@
   {
     "name": "tag_06",
     "code": "T000006",
-    "parentCode": "N000002",
-    "address": "30001",
+    "parentCode": "N000001",
+    "address": "30006",
     "type": "int16",
     "Scaling": true,
-    "Scale": 0.0001,
+    "Scale": 0.001,
     "offset": 0
   },
   {
     "name": "tag_07",
     "code": "T000007",
-    "parentCode": "N000002",
-    "address": "30002",
+    "parentCode": "N000001",
+    "address": "30007",
     "type": "int16",
     "Scaling": true,
-    "Scale": 0.0001,
+    "Scale": 0.001,
     "offset": 0
   },
   {
     "name": "tag_08",
     "code": "T000008",
-    "parentCode": "N000002",
-    "address": "30003",
+    "parentCode": "N000001",
+    "address": "30008",
     "type": "int16",
     "Scaling": true,
-    "Scale": 0.01,
+    "Scale": 0.001,
     "offset": 0
   },
   {
     "name": "tag_09",
     "code": "T000009",
-    "parentCode": "N000002",
-    "address": "30004",
+    "parentCode": "N000001",
+    "address": "30009",
     "type": "int16",
     "Scaling": true,
-    "Scale": 0.01,
+    "Scale": 0.001,
     "offset": 0
   },
   {
     "name": "tag_10",
     "code": "T000010",
-    "parentCode": "N000002",
-    "address": "30005",
+    "parentCode": "N000001",
+    "address": "30010",
     "type": "int16",
     "Scaling": true,
-    "Scale": 0.0001,
+    "Scale": 0.1,
     "offset": 0
   },
   {
     "name": "tag_11",
     "code": "T000011",
-    "parentCode": "N000003",
+    "parentCode": "N000002",
     "address": "30001",
     "type": "int16",
     "Scaling": true,
@@ -112,7 +112,7 @@
   {
     "name": "tag_12",
     "code": "T000012",
-    "parentCode": "N000003",
+    "parentCode": "N000002",
     "address": "30002",
     "type": "int16",
     "Scaling": true,
@@ -122,7 +122,7 @@
   {
     "name": "tag_13",
     "code": "T000013",
-    "parentCode": "N000003",
+    "parentCode": "N000002",
     "address": "30003",
     "type": "int16",
     "Scaling": true,
@@ -132,7 +132,7 @@
   {
     "name": "tag_14",
     "code": "T000014",
-    "parentCode": "N000003",
+    "parentCode": "N000002",
     "address": "30004",
     "type": "int16",
     "Scaling": true,
@@ -142,6 +142,56 @@
   {
     "name": "tag_15",
     "code": "T000015",
+    "parentCode": "N000002",
+    "address": "30005",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.0001,
+    "offset": 0
+  },
+  {
+    "name": "tag_21",
+    "code": "T000021",
+    "parentCode": "N000003",
+    "address": "30001",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.0001,
+    "offset": 0
+  },
+  {
+    "name": "tag_22",
+    "code": "T000022",
+    "parentCode": "N000003",
+    "address": "30002",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.0001,
+    "offset": 0
+  },
+  {
+    "name": "tag_23",
+    "code": "T000023",
+    "parentCode": "N000003",
+    "address": "30003",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.01,
+    "offset": 0
+  },
+  {
+    "name": "tag_24",
+    "code": "T000024",
+    "parentCode": "N000003",
+    "address": "30004",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.01,
+    "offset": 0
+  },
+  {
+    "name": "tag_25",
+    "code": "T000025",
     "parentCode": "N000003",
     "address": "30005",
     "type": "int16",
@@ -150,8 +200,8 @@
     "offset": 0
   },
   {
-    "name": "tag_16",
-    "code": "T000016",
+    "name": "tag_31",
+    "code": "T000031",
     "parentCode": "N000004",
     "address": "ns=2;s=Channel1.Device1.Tag1",
     "type": "int16",
@@ -160,8 +210,8 @@
     "offset": 0
   },
   {
-    "name": "tag_17",
-    "code": "T000017",
+    "name": "tag_32",
+    "code": "T000032",
     "parentCode": "N000004",
     "address": "ns=2;s=Channel1.Device1.Tag2",
     "type": "int16",

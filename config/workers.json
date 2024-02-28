@@ -1,22 +1,26 @@
 [
   {
-    "name": "worker_01",
-    "code": "dbWorker",
+    "name": "dbWorker",
+    "code": "N000001",
+    "size": 5,
     "enabled": true
   },
   {
-    "name": "worker_02",
-    "code": "queueWorker",
+    "name": "queueWorker",
+    "code": "N000002",
+    "size": 5,
     "enabled": true
   },
   {
-    "name": "worker_03",
-    "code": "memoryTagWorker",
+    "name": "memoryTagWorker",
+    "code": "N000003",
+    "size": 5,
     "enabled": true
   },
   {
-    "name": "worker_04",
-    "code": "alarmCheckWorker",
+    "name": "alarmCheckWorker",
+    "code": "N000004",
+    "size": 5,
     "enabled": false
   }
 ]

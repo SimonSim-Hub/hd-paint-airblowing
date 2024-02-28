@@ -1,4 +1,4 @@
-package workers
+package monitoring
 
 import (
 	"fmt"
@@ -31,8 +31,8 @@ type TagState struct {
 // ********** OUTPUT  : 없음
 // ********** 비고    : 고루틴을 사용하여 병렬로 태그 데이터 메모리 업데이트 작업을 처리합니다.
 // ************************************************************************************************
-func InitTagDataMemoryUpdateWorkers() {
-	for i := 0; i < 5; i++ {
+func InitTagDataMemoryUpdateWorkers(size int) {
+	for i := 0; i < size; i++ {
 		go TagDataMemoryUpdateWorkers()
 	}
 }

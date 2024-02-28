@@ -1,4 +1,4 @@
-package workers
+package monitoring
 
 import (
 	"iotedge-master/pkg/common/config"
@@ -21,9 +21,10 @@ var (
 // ********** OUTPUT	: 없음
 // ********** 비고		: 고루틴을 사용하여 병렬로 DB 삽입 작업을 처리합니다.
 // **************************************************************************************************
-func InitTagDataDBInsertDBWorkers() {
+func InitTagDataDBInsertDBWorkers(size int) {
 	log.Infof("태그 데이터 DB 삽입 워커 초기화 시작") // 초기화 로그는 일반적으로 한 번만 발생하므로 Throttle을 사용하지 않음
-	for i := 0; i < 5; i++ {
+
+	for i := 0; i < size; i++ {
 		go TagDataDBInsertDBWorker()
 		log.Debugf("[pkg/workers/tagDataDBInsertWorker.go] [InitTagDataDBInsertDBWorkers] DB 삽입 워커 #%d 시작됨", i) // 작업자 시작 로그는 빈번하지 않으므로 Throttle을 사용하지 않음
 	}

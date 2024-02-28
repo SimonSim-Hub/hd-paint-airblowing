@@ -1,4 +1,4 @@
-package workers
+package monitoring
 
 import (
 	"encoding/json"
@@ -27,7 +27,7 @@ var (
 // ********** OUTPUT	: 없음
 // ********** 비고		: MQTT 클라이언트를 설정하고 연결 후, 데이터 전송 워커를 실행합니다.
 // **************************************************************************************************
-func InitTagDataSendMQTTWorkers() {
+func InitTagDataSendMQTTWorkers(size int) {
 	opts := mqtt.NewClientOptions().AddBroker("tcp://192.168.10.44:1883")
 	opts.SetClientID("SIMON_SIM")
 
@@ -36,7 +36,7 @@ func InitTagDataSendMQTTWorkers() {
 		log.Fatalf("MQTT에 연결 실패: %v", token.Error())
 	}
 
-	for i := 0; i < 5; i++ {
+	for i := 0; i < size; i++ {
 		go TagDataSendMQTTWorker(client)
 	}
 }

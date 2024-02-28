@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/ioutil"
 	"iotedge-master/pkg/logger"
 	"net"
@@ -45,8 +46,8 @@ type Tag struct {
 	Address    string  `json:"address"`
 	Type       string  `json:"type"`
 	Scaling    bool    `json:"scaling"`
-	Scale      float32 `json:"scale"`
-	Offset     float32 `json:"offset"`
+	Scale      float64 `json:"scale"`
+	Offset     float64 `json:"offset"`
 }
 
 type Network interface{}
@@ -216,6 +217,59 @@ func ReadTagsConfig(filePath string) ([]Tag, error) {
 	}
 
 	return tags, nil
+}
+
+// GetDeviceStruct ****************************************************************************
+// ********** 기능        : 코드를 사용하여 디바이스 구조체 데이터 조회
+// ********** INPUT       : deviceCode - 조회할 디바이스의 코드
+// ********** OUTPUT      : Device, error - 디바이스 구조체 및 오류
+// ********** 비고        : 전역 설정에서 해당 코드와 일치하는 디바이스 구조체 반환
+// ***************************************************************************************
+func GetDeviceStruct(deviceCode string) (Device, error) {
+	for _, device := range GlobalConfig.Devices {
+		if device.Code == deviceCode {
+			return device, nil
+		}
+	}
+	return Device{}, fmt.Errorf("[pkg/common/config/config.go] [GetDeviceStruct()] 디바이스 코드에 해당하는 디바이스 구조체를 찾을 수 없음: %s", deviceCode)
+}
+
+// GetNetworkStruct *************************************************************************
+// ********** 기능        : 코드를 사용하여 네트워크 구조체 데이터 조회
+// ********** INPUT       : networkCode - 조회할 네트워크의 코드
+// ********** OUTPUT      : Network, error - 네트워크 구조체 및 오류
+// ********** 비고        : 전역 설정에서 해당 코드와 일치하는 네트워크 구조체 반환
+// ***************************************************************************************
+func GetNetworkStruct(networkCode string) (interface{}, error) {
+	for _, network := range GlobalConfig.Networks {
+		// 네트워크 타입에 따라 적절한 구조체 반환
+		switch n := network.(type) {
+		case *ModbusTCPNetwork:
+			if n.Code == networkCode {
+				return n, nil // ModbusTCPNetwork 반환
+			}
+		case *OPCUANetwork:
+			if n.Code == networkCode {
+				return n, nil // OPCUANetwork 반환
+			}
+		}
+	}
+	return nil, fmt.Errorf("[pkg/common/config/config.go] [GetNetworkStruct()] 네트워크 코드에 해당하는 네트워크 구조체를 찾을 수 없음: %s", networkCode)
+}
+
+// GetTagStruct ******************************************************************************
+// ********** 기능        : 코드를 사용하여 태그 구조체 데이터 조회
+// ********** INPUT       : tagCode - 조회할 태그의 코드
+// ********** OUTPUT      : Tag, error - 태그 구조체 및 오류
+// ********** 비고        : 전역 설정에서 해당 코드와 일치하는 태그 구조체 반환
+// ***************************************************************************************
+func GetTagStruct(tagCode string) (Tag, error) {
+	for _, tag := range GlobalConfig.Tags {
+		if tag.Code == tagCode {
+			return tag, nil
+		}
+	}
+	return Tag{}, fmt.Errorf("[pkg/common/config/config.go] [GetTagStruct()] 태그 코드에 해당하는 태그 구조체를 찾을 수 없음: %s", tagCode)
 }
 
 // toJSON *************************************************************************************
