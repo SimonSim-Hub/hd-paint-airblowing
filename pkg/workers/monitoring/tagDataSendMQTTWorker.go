@@ -56,7 +56,7 @@ func TagDataSendMQTTWorker(client mqtt.Client) {
 	}
 
 	// 토픽 이름 조합
-	topicName := fmt.Sprintf("%s_%s_%s", siteConfig.Name, config.MACAddress, "TAG_DATA_CTOS")
+	topicName := fmt.Sprintf("%s|%s|%s", siteConfig.Name, "TAG_DATA_CTOS", config.MACAddress)
 
 	for request := range TagDataSendMQTTQueue {
 		messageBody := fmt.Sprintf("Tag: %s, Value: %v, Time: %s", request.Tag.Name, request.ScaledValue, request.Otime)
