@@ -17,3 +17,9 @@ func GetCurrentTimeAsString() string {
 		currentTime.Year(), currentTime.Month(), currentTime.Day(),
 		currentTime.Hour(), currentTime.Minute(), currentTime.Second(), currentTime.Nanosecond()/1000000)
 }
+
+func GetCurrentTimeAsStringArg(startTime time.Time) string {
+	return fmt.Sprintf("%d-%02d-%02d %02d:%02d:%02d.%03d",
+		startTime.Year(), startTime.Month(), startTime.Day(),
+		startTime.Hour(), startTime.Minute(), startTime.Second(), startTime.Nanosecond()/1000000)
+}

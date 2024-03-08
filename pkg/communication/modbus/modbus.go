@@ -131,7 +131,7 @@ func Reconnect(networkCode string) (bool, error) {
 
 		err := handler.Connect()
 		if err != nil {
-			log.Errorf("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 실패: %s", networkCode)
+			logger.LogInfoWithThrottle("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 실패: %s", networkCode)
 			return false, err
 		}
 
@@ -144,4 +144,24 @@ func Reconnect(networkCode string) (bool, error) {
 
 	log.Infof("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 성공: %s", networkCode)
 	return true, nil
+}
+
+func CheckConnection(networkCode string) bool {
+	clientInfo, exists := ModbusClients[networkCode]
+	if !exists {
+		log.Errorf("[pkg/communication/modbus/modbus.go] [CheckConnection()] 클라이언트를 찾을 수 없습니다: %s", networkCode)
+		return false
+	}
+
+	// 예시로, 레지스터 주소 0에서 단일 레지스터를 읽어보는 경량의 요청을 수행합니다.
+	// 실제 사용 시에는 적절한 주소와 길이를 선택해야 합니다.
+	_, err := clientInfo.Client.ReadHoldingRegisters(0, 1)
+	if err != nil {
+		// 요청 실패 시, 연결이 끊어진 것으로 간주합니다.
+		log.Errorf("[pkg/communication/modbus/modbus.go] [CheckConnection()] 연결 확인 실패: %s, 오류: %v", networkCode, err)
+		return false
+	}
+
+	// 요청이 성공하면, 연결이 유효한 것으로 간주합니다.
+	return true
 }

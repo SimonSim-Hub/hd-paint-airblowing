@@ -1,6 +1,7 @@
 package monitoring
 
 import (
+	"fmt"
 	"iotedge-master/pkg/common/config"
 	timeUtil "iotedge-master/pkg/common/util/time"
 	"iotedge-master/pkg/communication/modbus"
@@ -118,74 +119,84 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 	for {
 		select {
 		case <-ticker.C:
-			// startTime := time.Now() // AAA - 코드 실행 시간 측정 시작
+			startTime := time.Now() // AAA - 코드 실행 시간 측정 시작
 
-			readStartTime := timeUtil.GetCurrentTimeAsString() // 티커 시작 시간을 저장
+			readStartTime := timeUtil.GetCurrentTimeAsString()
 
+			// wg.Wait() 사용 시 필요 추후 테스트 시 필요 없어지면 삭제
 			if isReading {
 				log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 이전 읽기 요청 처리 중: %s", networkCode)
 				continue
 			}
 
+			var wg sync.WaitGroup // 고루틴의 완료를 기다리기 위한 WaitGroup
+
 			for _, device := range config.GlobalConfig.Devices {
 				if device.Code == deviceCode && device.Enabled {
 					isReading = true
 
+					// 네트워크 연결 상태 확인 및 필요시 재연결 시도
+					if !modbus.CheckConnection(networkCode) {
+						reconnected, err := modbus.Reconnect(networkCode)
+						if err != nil || !reconnected {
+							log.Errorf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 재연결 시도 실패: %s, 오류: %v\n", networkCode, err)
+							continue // 재연결 실패 시 다음 주기까지 기다립니다.
+						} else {
+							log.Infof("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 재연결 성공: %s\n", networkCode)
+						}
+					}
+
 					for _, tag := range config.GlobalConfig.Tags {
 						if tag.ParentCode == networkCode {
-							value, err := modbus.ReadModbusValue(networkCode, tag)
-							if err != nil {
-								log.Errorf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 태그 데이터 읽기 실패 - 태그명: %s, 오류: %v\n", tag.Name, err)
-								reconnected, err := modbus.Reconnect(networkCode)
-								if err != nil || !reconnected {
-									log.Errorf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 재연결 시도 실패: %s, 오류: %v\n", networkCode, err)
-									isReading = false // 재연결 실패 시 읽기 상태 초기화
-									break
-								}
-								log.Infof("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 재연결 성공: %s\n", networkCode)
-							} else {
-								for _, worker := range workerConfigs {
-									if worker.Enabled {
-										switch worker.Code {
-										case "N000001":
-											request := monitoring.TagDataDBInsertRequest{
-												Tag:         tag,
-												ScaledValue: value,
-												Otime:       readStartTime,
+							wg.Add(1)
+							go func(tag config.Tag) {
+								defer wg.Done()
+
+								value, err := modbus.ReadModbusValue(networkCode, tag)
+								if err != nil {
+									logger.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 태그 데이터 읽기 실패 - 태그명: %s, 오류: %v\n", tag.Name, err)
+								} else {
+									for _, worker := range workerConfigs {
+										if worker.Enabled {
+											switch worker.Code {
+											case "N000001":
+												request := monitoring.TagDataDBInsertRequest{
+													Tag:         tag,
+													ScaledValue: value,
+													Otime:       readStartTime,
+												}
+												monitoring.TagDataDBInsertQueue <- request
+												log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] DB 삽입 큐로 데이터 전송: %s", tag.Name)
+											case "N000002":
+												request := monitoring.TagDataSendMQTTRequest{
+													Tag:         tag,
+													ScaledValue: value,
+													Otime:       readStartTime,
+												}
+												monitoring.TagDataSendMQTTQueue <- request
+												log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] MQTT 전송 큐로 데이터 전송: %s", tag.Name)
+											case "N000003":
+												request := monitoring.TagDataMemoryUpdateRequest{
+													Tag:         tag,
+													ScaledValue: value,
+													Otime:       readStartTime,
+												}
+												monitoring.TagDataMemoryUpdateQueue <- request
+												log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 메모리 업데이트 큐로 데이터 전송: %s", tag.Name)
+											default:
+												log.Warnf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 알 수 없거나 비활성화된 워커 코드: %s", worker.Code)
 											}
-											monitoring.TagDataDBInsertQueue <- request
-											log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] DB 삽입 큐로 데이터 전송: %s", tag.Name)
-										case "N000002":
-											request := monitoring.TagDataSendMQTTRequest{
-												Tag:         tag,
-												ScaledValue: value,
-												Otime:       readStartTime,
-											}
-											monitoring.TagDataSendMQTTQueue <- request
-											log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] MQTT 전송 큐로 데이터 전송: %s", tag.Name)
-										case "N000003":
-											request := monitoring.TagDataMemoryUpdateRequest{
-												Tag:         tag,
-												ScaledValue: value,
-												Otime:       readStartTime,
-											}
-											monitoring.TagDataMemoryUpdateQueue <- request
-											log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 메모리 업데이트 큐로 데이터 전송: %s", tag.Name)
-										default:
-											log.Warnf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 알 수 없거나 비활성화된 워커 코드: %s", worker.Code)
 										}
 									}
 								}
-								// BBB - 코드 실행 시간 측정 종료
-							}
+							}(tag)
 						}
 					}
 				}
 			}
-			isReading = false // 읽기 완료 후 상태 초기화
 
-			// executionTime := time.Since(startTime) // 실행 시간 계산
-			// fmt.Printf("Code execution time from AAA to BBB: %v ms\n", executionTime.Milliseconds())
+			wg.Wait()         // 모든 고루틴이 완료될 때까지 기다립니다.
+			isReading = false // 읽기 완료 후 상태 초기화
 
 			// 인터벌 업데이트 확인 및 적용
 			newInterval := getNetworkInterval(networkCode)
@@ -194,6 +205,9 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 				ticker.Reset(time.Duration(newInterval) * time.Millisecond)
 				networkInterval = newInterval
 			}
+
+			executionTime := time.Since(startTime) // 실행 시간 계산
+			fmt.Printf("Code execution time from AAA to BBB: %v ms\n", executionTime.Milliseconds())
 		}
 	}
 }

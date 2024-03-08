@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
-	"iotedge-master/pkg/common/config"
 )
 
 // GetRegisterLength ********************************************************************************************
@@ -72,48 +71,5 @@ func ConvertToType(results []byte, dataType string) (interface{}, error) {
 		return value, err
 	default:
 		return nil, fmt.Errorf("unsupported data type: %s", dataType)
-	}
-}
-
-// ApplyScaling *******************************************************************************
-// ********** 기능		: 변환된 값에 스케일링 적용
-// ********** INPUT		: convertedValue interface{} - 변환된 값, tag config.Tag - 태그 설정
-// ********** OUTPUT	: interface{}, error - 스케일링된 값과 오류
-// ********** 비고		: 스케일링이 적용되지 않는 경우 원래 값 반환, 지원되지 않는 타입일 경우 오류 반환
-// ********************************************************************************************
-func ApplyScaling(convertedValue interface{}, tag config.Tag) (interface{}, error) {
-	if !tag.Scaling {
-		// 스케일링을 적용하지 않고 원래 값 반환
-		return convertedValue, nil
-	}
-
-	switch value := convertedValue.(type) {
-	case float32:
-		scaledValue := value*tag.Scale + tag.Offset
-		return scaledValue, nil
-	case float64:
-		scaledValue := value*float64(tag.Scale) + float64(tag.Offset)
-		return scaledValue, nil
-	case int8, int16, int32, uint8, uint16, uint32:
-		var scaledValue float64
-		switch intValue := value.(type) {
-		case int8:
-			scaledValue = float64(intValue)*float64(tag.Scale) + float64(tag.Offset)
-		case int16:
-			scaledValue = float64(intValue)*float64(tag.Scale) + float64(tag.Offset)
-		case int32:
-			scaledValue = float64(intValue)*float64(tag.Scale) + float64(tag.Offset)
-		case uint8:
-			scaledValue = float64(intValue)*float64(tag.Scale) + float64(tag.Offset)
-		case uint16:
-			scaledValue = float64(intValue)*float64(tag.Scale) + float64(tag.Offset)
-		case uint32:
-			scaledValue = float64(intValue)*float64(tag.Scale) + float64(tag.Offset)
-		default:
-			return nil, fmt.Errorf("unsupported type for scaling: %T", value)
-		}
-		return scaledValue, nil
-	default:
-		return nil, fmt.Errorf("unsupported type for scaling: %T", value)
 	}
 }

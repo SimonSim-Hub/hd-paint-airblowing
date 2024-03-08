@@ -70,7 +70,7 @@ var GlobalConfig configData
 // InitGlobalConfig 함수는 주어진 설정 파일들을 읽어와서 전역 설정 변수에 저장합니다.
 func InitGlobalConfig(devicesFile, networksFile, tagsFile string) {
 	log.Debug("[pkg/common/config/config.go] [InitGlobalConfig()] MAC Address 조회 시작")
-	MACAddress = getMACAddress()
+	MACAddress = GetMACAddress()
 
 	// Devices 설정 파일 로드
 	devices, err := ReadDevicesConfig(devicesFile)
@@ -110,7 +110,7 @@ func InitGlobalConfig(devicesFile, networksFile, tagsFile string) {
 // ********** OUTPUT	: string
 // ********** 비고		: 활성 상태의 네트워크 인터페이스가 없거나 MAC 주소를 찾을 수 없는 경우 오류 로깅
 // ********************************************************************************************
-func getMACAddress() string {
+func GetMACAddress() string {
 	interfaces, err := net.Interfaces()
 	if err != nil {
 		log.Errorf("[pkg/common/config/config.go] [getMACAddress()] MAC 주소 조회 중 에러 발생: %v", err)

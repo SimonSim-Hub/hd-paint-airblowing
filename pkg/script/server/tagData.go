@@ -2,18 +2,18 @@ package server
 
 import (
 	"fmt"
+	"iotedge-master/pkg/logger"
 	"iotedge-master/pkg/workers/monitoring"
 )
 
 func SetupTagChangeListeners() {
-	fmt.Println("SetupTagChangeListeners called") // 함수 호출 확인 로그
 	monitoring.RegisterTagChangeListener("T000001", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Println("Listener triggered") // 리스너 호출 확인 로그
-		fmt.Printf("태그 %s가 변경되었습니다. 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue)
+		logger.LogInfoWithThrottle("태그 %s가 변경되었습니다. 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue)
 	})
 
 	monitoring.RegisterTagChangeListener("T000002", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Println("Listener triggered") // 리스너 호출 확인 로그
-		fmt.Printf("태그 %s가 변경되었습니다. 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue)
+		logger.LogInfoWithThrottle("태그 %s가 변경되었습니다. 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue)
 	})
 }

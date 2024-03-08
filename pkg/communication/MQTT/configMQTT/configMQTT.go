@@ -5,7 +5,7 @@ import (
 	"fmt"
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 	"io/ioutil"
-	"iotedge-master/pkg/common/globals/deviceInfo"
+	"iotedge-master/pkg/common/config"
 	"iotedge-master/pkg/logger"
 	"log"
 	"strings"
@@ -21,10 +21,7 @@ func InitMQTTClient(brokerURL, clientID, baseTopic, suffix string) {
 	}
 
 	// MAC 주소 가져오기
-	macAddress, err := deviceInfo.GetMACAddress()
-	if err != nil {
-		log.Fatalf("MAC 주소 가져오기 실패: %v", err)
-	}
+	macAddress := config.GetMACAddress()
 
 	// 동적으로 토픽 이름 생성
 	topicName := fmt.Sprintf("%s/%s_%s_%s", baseTopic, siteConfig.Name, macAddress, suffix)

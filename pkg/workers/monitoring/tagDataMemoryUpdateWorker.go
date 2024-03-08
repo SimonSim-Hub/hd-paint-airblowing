@@ -78,7 +78,7 @@ func UpdateTagDataInMemory(tag config.Tag, newValue interface{}) {
 
 			// 이전 상태를 OldTags에 저장
 			OldTags[tagName] = current
-			log.Infof("[pkg/workers/tagDataMemoryUpdateWorker.go] [UpdateTagDataInMemory] 이전 태그 상태 업데이트: %s, 이전 값: %v", tagName, current.Value)
+			log.Debugf("[pkg/workers/tagDataMemoryUpdateWorker.go] [UpdateTagDataInMemory] 이전 태그 상태 업데이트: %s, 이전 값: %v", tagName, current.Value)
 
 			// 새로운 값으로 CurrentTags 업데이트
 			CurrentTags[tagName] = TagState{Tag: tag, Value: newValue}
