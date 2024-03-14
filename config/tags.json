@@ -1,6 +1,6 @@
 [
   {
-    "name": "Z-Axis RMS Velocity (in/sec)",
+    "name": "TAG_01_Z-Axis RMS Velocity (in/sec)",
     "code": "T000001",
     "parentCode": "N000001",
     "address": "30001",
@@ -10,7 +10,7 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis RMS Velocity (mm/sec)",
+    "name": "TAG_01_Z-Axis RMS Velocity (mm/sec)",
     "code": "T000002",
     "parentCode": "N000001",
     "address": "30002",
@@ -20,7 +20,7 @@
     "offset": 0
   },
   {
-    "name": "Temperature (°F)",
+    "name": "TAG_01_Temperature (°F)",
     "code": "T000003",
     "parentCode": "N000001",
     "address": "30003",
@@ -30,7 +30,7 @@
     "offset": 0
   },
   {
-    "name": "Temperature (°C)",
+    "name": "TAG_01_Temperature (°C)",
     "code": "T000004",
     "parentCode": "N000001",
     "address": "30004",
@@ -40,7 +40,7 @@
     "offset": 0
   },
   {
-    "name": "X-Axis RMS Velocity (in/sec)",
+    "name": "TAG_01_X-Axis RMS Velocity (in/sec)",
     "code": "T000005",
     "parentCode": "N000001",
     "address": "30005",
@@ -50,7 +50,7 @@
     "offset": 0
   },
   {
-    "name": "X-Axis RMS Velocity (mm/sec)",
+    "name": "TAG_01_X-Axis RMS Velocity (mm/sec)",
     "code": "T000006",
     "parentCode": "N000001",
     "address": "30006",
@@ -60,7 +60,7 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis Peak Acceleration (G)",
+    "name": "TAG_01_Z-Axis Peak Acceleration (G)",
     "code": "T000007",
     "parentCode": "N000001",
     "address": "30007",
@@ -70,7 +70,7 @@
     "offset": 0
   },
   {
-    "name": "X-Axis Peak Acceleration (G)",
+    "name": "TAG_01_X-Axis Peak Acceleration (G)",
     "code": "T000008",
     "parentCode": "N000001",
     "address": "30008",
@@ -80,7 +80,7 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis Peak Velocity Component Frequency (Hz)",
+    "name": "TAG_01_Z-Axis Peak Velocity Component Frequency (Hz)",
     "code": "T000009",
     "parentCode": "N000001",
     "address": "30009",
@@ -90,7 +90,7 @@
     "offset": 0
   },
   {
-    "name": "X-Axis Peak Velocity Component Frequency (Hz)",
+    "name": "TAG_01_X-Axis Peak Velocity Component Frequency (Hz)",
     "code": "T000010",
     "parentCode": "N000001",
     "address": "30010",
@@ -100,7 +100,7 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis RMS Acceleration (G)",
+    "name": "TAG_01_Z-Axis RMS Acceleration (G)",
     "code": "T000011",
     "parentCode": "N000001",
     "address": "30011",
@@ -110,7 +110,7 @@
     "offset": 0
   },
   {
-    "name": "X-Axis RMS Acceleration (G)",
+    "name": "TAG_01_X-Axis RMS Acceleration (G)",
     "code": "T000012",
     "parentCode": "N000001",
     "address": "30012",
@@ -120,7 +120,7 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis Kurtosis",
+    "name": "TAG_01_Z-Axis Kurtosis",
     "code": "T000013",
     "parentCode": "N000001",
     "address": "30013",
@@ -130,7 +130,7 @@
     "offset": 0
   },
   {
-    "name": "X-Axis Kurtosis",
+    "name": "TAG_01_X-Axis Kurtosis",
     "code": "T000014",
     "parentCode": "N000001",
     "address": "30014",
@@ -140,7 +140,7 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis Crest Factor",
+    "name": "TAG_01_Z-Axis Crest Factor",
     "code": "T000015",
     "parentCode": "N000001",
     "address": "30015",
@@ -150,7 +150,7 @@
     "offset": 0
   },
   {
-    "name": "X-Axis Crest Factor",
+    "name": "TAG_01_X-Axis Crest Factor",
     "code": "T000016",
     "parentCode": "N000001",
     "address": "30016",
@@ -160,7 +160,7 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis Peak Velocity (in/sec)",
+    "name": "TAG_01_Z-Axis Peak Velocity (in/sec)",
     "code": "T000017",
     "parentCode": "N000001",
     "address": "30017",
@@ -170,7 +170,7 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis Peak Velocity (mm/sec)",
+    "name": "TAG_01_Z-Axis Peak Velocity (mm/sec)",
     "code": "T000018",
     "parentCode": "N000001",
     "address": "30018",
@@ -180,7 +180,7 @@
     "offset": 0
   },
   {
-    "name": "X-Axis Peak Velocity (in/sec)",
+    "name": "TAG_01_X-Axis Peak Velocity (in/sec)",
     "code": "T000019",
     "parentCode": "N000001",
     "address": "30019",
@@ -190,7 +190,7 @@
     "offset": 0
   },
   {
-    "name": "X-Axis Peak Velocity (mm/sec)",
+    "name": "TAG_01_X-Axis Peak Velocity (mm/sec)",
     "code": "T000020",
     "parentCode": "N000001",
     "address": "30020",
@@ -200,7 +200,7 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis High-Frequency RMS Acceleration (G)",
+    "name": "TAG_01_Z-Axis High-Frequency RMS Acceleration (G)",
     "code": "T000021",
     "parentCode": "N000001",
     "address": "30021",
@@ -210,7 +210,7 @@
     "offset": 0
   },
   {
-    "name": "X-Axis High-Frequency RMS Acceleration (G)",
+    "name": "TAG_01_X-Axis High-Frequency RMS Acceleration (G)",
     "code": "T000022",
     "parentCode": "N000001",
     "address": "30022",
@@ -220,8 +220,228 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis RMS Velocity (in/sec)",
+    "name": "TAG_02_Z-Axis RMS Velocity (in/sec)",
     "code": "T000023",
+    "parentCode": "N000001",
+    "address": "30061",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.0001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_Z-Axis RMS Velocity (mm/sec)",
+    "code": "T000024",
+    "parentCode": "N000001",
+    "address": "30062",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_Temperature (°F)",
+    "code": "T000025",
+    "parentCode": "N000001",
+    "address": "30063",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.01,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_Temperature (°C)",
+    "code": "T000026",
+    "parentCode": "N000001",
+    "address": "30064",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.01,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_X-Axis RMS Velocity (in/sec)",
+    "code": "T000027",
+    "parentCode": "N000001",
+    "address": "30065",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.0001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_X-Axis RMS Velocity (mm/sec)",
+    "code": "T000028",
+    "parentCode": "N000001",
+    "address": "30066",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_Z-Axis Peak Acceleration (G)",
+    "code": "T000029",
+    "parentCode": "N000001",
+    "address": "30067",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_X-Axis Peak Acceleration (G)",
+    "code": "T000030",
+    "parentCode": "N000001",
+    "address": "30068",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_Z-Axis Peak Velocity Component Frequency (Hz)",
+    "code": "T000031",
+    "parentCode": "N000001",
+    "address": "30069",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_X-Axis Peak Velocity Component Frequency (Hz)",
+    "code": "T000032",
+    "parentCode": "N000001",
+    "address": "30060",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.1,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_Z-Axis RMS Acceleration (G)",
+    "code": "T000033",
+    "parentCode": "N000001",
+    "address": "30061",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_X-Axis RMS Acceleration (G)",
+    "code": "T000034",
+    "parentCode": "N000001",
+    "address": "30062",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_Z-Axis Kurtosis",
+    "code": "T000035",
+    "parentCode": "N000001",
+    "address": "30063",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_X-Axis Kurtosis",
+    "code": "T000036",
+    "parentCode": "N000001",
+    "address": "30064",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_Z-Axis Crest Factor",
+    "code": "T000037",
+    "parentCode": "N000001",
+    "address": "30065",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_X-Axis Crest Factor",
+    "code": "T000038",
+    "parentCode": "N000001",
+    "address": "30066",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_Z-Axis Peak Velocity (in/sec)",
+    "code": "T000039",
+    "parentCode": "N000001",
+    "address": "30067",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.0001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_Z-Axis Peak Velocity (mm/sec)",
+    "code": "T000040",
+    "parentCode": "N000001",
+    "address": "30068",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_X-Axis Peak Velocity (in/sec)",
+    "code": "T000041",
+    "parentCode": "N000001",
+    "address": "30069",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.0001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_X-Axis Peak Velocity (mm/sec)",
+    "code": "T000042",
+    "parentCode": "N000001",
+    "address": "30070",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_Z-Axis High-Frequency RMS Acceleration (G)",
+    "code": "T000043",
+    "parentCode": "N000001",
+    "address": "30071",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_02_X-Axis High-Frequency RMS Acceleration (G)",
+    "code": "T000044",
+    "parentCode": "N000001",
+    "address": "30072",
+    "type": "int16",
+    "Scaling": true,
+    "Scale": 0.001,
+    "offset": 0
+  },
+  {
+    "name": "TAG_03_Z-Axis RMS Velocity (in/sec)",
+    "code": "T000045",
     "parentCode": "N000001",
     "address": "30101",
     "type": "int16",
@@ -230,8 +450,8 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis RMS Velocity (mm/sec)",
-    "code": "T000024",
+    "name": "TAG_03_Z-Axis RMS Velocity (mm/sec)",
+    "code": "T000046",
     "parentCode": "N000001",
     "address": "30102",
     "type": "int16",
@@ -240,8 +460,8 @@
     "offset": 0
   },
   {
-    "name": "Temperature (°F)",
-    "code": "T000025",
+    "name": "TAG_03_Temperature (°F)",
+    "code": "T000047",
     "parentCode": "N000001",
     "address": "30103",
     "type": "int16",
@@ -250,8 +470,8 @@
     "offset": 0
   },
   {
-    "name": "Temperature (°C)",
-    "code": "T000026",
+    "name": "TAG_03_Temperature (°C)",
+    "code": "T000048",
     "parentCode": "N000001",
     "address": "30104",
     "type": "int16",
@@ -260,8 +480,8 @@
     "offset": 0
   },
   {
-    "name": "X-Axis RMS Velocity (in/sec)",
-    "code": "T000027",
+    "name": "TAG_03_X-Axis RMS Velocity (in/sec)",
+    "code": "T000049",
     "parentCode": "N000001",
     "address": "30105",
     "type": "int16",
@@ -270,8 +490,8 @@
     "offset": 0
   },
   {
-    "name": "X-Axis RMS Velocity (mm/sec)",
-    "code": "T000028",
+    "name": "TAG_03_X-Axis RMS Velocity (mm/sec)",
+    "code": "T000050",
     "parentCode": "N000001",
     "address": "30106",
     "type": "int16",
@@ -280,8 +500,8 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis Peak Acceleration (G)",
-    "code": "T000029",
+    "name": "TAG_03_Z-Axis Peak Acceleration (G)",
+    "code": "T000051",
     "parentCode": "N000001",
     "address": "30107",
     "type": "int16",
@@ -290,8 +510,8 @@
     "offset": 0
   },
   {
-    "name": "X-Axis Peak Acceleration (G)",
-    "code": "T000030",
+    "name": "TAG_03_X-Axis Peak Acceleration (G)",
+    "code": "T000052",
     "parentCode": "N000001",
     "address": "30108",
     "type": "int16",
@@ -300,8 +520,8 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis Peak Velocity Component Frequency (Hz)",
-    "code": "T000031",
+    "name": "TAG_03_Z-Axis Peak Velocity Component Frequency (Hz)",
+    "code": "T000053",
     "parentCode": "N000001",
     "address": "30109",
     "type": "int16",
@@ -310,8 +530,8 @@
     "offset": 0
   },
   {
-    "name": "X-Axis Peak Velocity Component Frequency (Hz)",
-    "code": "T000032",
+    "name": "TAG_03_X-Axis Peak Velocity Component Frequency (Hz)",
+    "code": "T000054",
     "parentCode": "N000001",
     "address": "30110",
     "type": "int16",
@@ -320,8 +540,8 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis RMS Acceleration (G)",
-    "code": "T000033",
+    "name": "TAG_03_Z-Axis RMS Acceleration (G)",
+    "code": "T000055",
     "parentCode": "N000001",
     "address": "30111",
     "type": "int16",
@@ -330,8 +550,8 @@
     "offset": 0
   },
   {
-    "name": "X-Axis RMS Acceleration (G)",
-    "code": "T000034",
+    "name": "TAG_03_X-Axis RMS Acceleration (G)",
+    "code": "T000056",
     "parentCode": "N000001",
     "address": "30112",
     "type": "int16",
@@ -340,8 +560,8 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis Kurtosis",
-    "code": "T000035",
+    "name": "TAG_03_Z-Axis Kurtosis",
+    "code": "T000057",
     "parentCode": "N000001",
     "address": "30113",
     "type": "int16",
@@ -350,8 +570,8 @@
     "offset": 0
   },
   {
-    "name": "X-Axis Kurtosis",
-    "code": "T000036",
+    "name": "TAG_03_X-Axis Kurtosis",
+    "code": "T000058",
     "parentCode": "N000001",
     "address": "30114",
     "type": "int16",
@@ -360,8 +580,8 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis Crest Factor",
-    "code": "T000037",
+    "name": "TAG_03_Z-Axis Crest Factor",
+    "code": "T000059",
     "parentCode": "N000001",
     "address": "30115",
     "type": "int16",
@@ -370,8 +590,8 @@
     "offset": 0
   },
   {
-    "name": "X-Axis Crest Factor",
-    "code": "T000038",
+    "name": "TAG_03_X-Axis Crest Factor",
+    "code": "T000060",
     "parentCode": "N000001",
     "address": "30116",
     "type": "int16",
@@ -380,8 +600,8 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis Peak Velocity (in/sec)",
-    "code": "T000039",
+    "name": "TAG_03_Z-Axis Peak Velocity (in/sec)",
+    "code": "T000061",
     "parentCode": "N000001",
     "address": "30117",
     "type": "int16",
@@ -390,8 +610,8 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis Peak Velocity (mm/sec)",
-    "code": "T000040",
+    "name": "TAG_03_Z-Axis Peak Velocity (mm/sec)",
+    "code": "T000062",
     "parentCode": "N000001",
     "address": "30118",
     "type": "int16",
@@ -400,8 +620,8 @@
     "offset": 0
   },
   {
-    "name": "X-Axis Peak Velocity (in/sec)",
-    "code": "T000041",
+    "name": "TAG_03_X-Axis Peak Velocity (in/sec)",
+    "code": "T000063",
     "parentCode": "N000001",
     "address": "30119",
     "type": "int16",
@@ -410,8 +630,8 @@
     "offset": 0
   },
   {
-    "name": "X-Axis Peak Velocity (mm/sec)",
-    "code": "T000042",
+    "name": "TAG_03_X-Axis Peak Velocity (mm/sec)",
+    "code": "T000064",
     "parentCode": "N000001",
     "address": "30120",
     "type": "int16",
@@ -420,8 +640,8 @@
     "offset": 0
   },
   {
-    "name": "Z-Axis High-Frequency RMS Acceleration (G)",
-    "code": "T000043",
+    "name": "TAG_03_Z-Axis High-Frequency RMS Acceleration (G)",
+    "code": "T000065",
     "parentCode": "N000001",
     "address": "30121",
     "type": "int16",
@@ -430,8 +650,8 @@
     "offset": 0
   },
   {
-    "name": "X-Axis High-Frequency RMS Acceleration (G)",
-    "code": "T000044",
+    "name": "TAG_03_X-Axis High-Frequency RMS Acceleration (G)",
+    "code": "T000066",
     "parentCode": "N000001",
     "address": "30122",
     "type": "int16",

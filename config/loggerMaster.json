@@ -1,0 +1,28 @@
+[
+  {
+    "name": "TAG_DATA_LOGGER_INTERVAL",
+    "code": "LM00001",
+    "mode": "Periodic",
+    "interval": "1000",
+    "type": "PostgreSQL",
+    "table": "iotedge_master_test_interval",
+    "server": "localhost",
+    "database": "postgres",
+    "id": "postgres",
+    "password": "welcome1!",
+    "enabled": true
+  },
+  {
+    "name": "TAG_DATA_LOGGER_CHANGE",
+    "code": "LM00002",
+    "mode": "ValueChanged",
+    "interval": "2000",
+    "type": "PostgreSQL",
+    "table": "iotedge_master_test_change",
+    "server": "localhost",
+    "database": "postgres",
+    "id": "postgres",
+    "password": "welcome1!",
+    "enabled": true
+  }
+]

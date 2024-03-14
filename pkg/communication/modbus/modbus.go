@@ -18,6 +18,14 @@ type ModbusClientInfo struct {
 	Handler *modbus.TCPClientHandler // TCP 핸들러를 저장
 }
 
+type Value struct {
+	Tag         config.Tag
+	ScaledValue interface{}
+	Otime       string
+}
+
+var Values []Value
+
 var ModbusClients = make(map[string]ModbusClientInfo)
 var mutex sync.Mutex
 
@@ -65,15 +73,15 @@ func NewModbusTCPClient(network *config.ModbusTCPNetwork) error {
 // ********** OUTPUT	: interface{} - 읽은 데이터 값, error - 읽기 작업 중 발생한 오류
 // ********** 비고		: 태그 주소에 따라 적절한 Modbus 함수를 호출하여 데이터를 읽습니다. 데이터 타입 변환과 스케일링을 적용합니다.
 // ***********************************************************************************
-func ReadModbusValue(networkCode string, tag config.Tag) (interface{}, error) {
+func ReadModbusValue(startTime string, networkCode string, tag config.Tag) (Value, error) {
 	clientInfo, exists := ModbusClients[networkCode]
 	if !exists {
-		return nil, fmt.Errorf("[pkg/communication/modbus/modbus.go] [ReadModbusValue()] 클라이언트를 찾을 수 없습니다: %s", networkCode)
+		return Value{}, fmt.Errorf("[pkg/communication/modbus/modbus.go] [ReadModbusValue()] 클라이언트를 찾을 수 없습니다: %s", networkCode)
 	}
 
 	address, err := strconv.Atoi(tag.Address[1:])
 	if err != nil {
-		return nil, fmt.Errorf("[pkg/communication/modbus/modbus.go] [ReadModbusValue()] address conversion error: %v", err)
+		return Value{}, fmt.Errorf("[pkg/communication/modbus/modbus.go] [ReadModbusValue()] address conversion error: %v", err)
 	}
 	regType := tag.Address[:1]
 
@@ -85,23 +93,27 @@ func ReadModbusValue(networkCode string, tag config.Tag) (interface{}, error) {
 	case "4":
 		results, err = clientInfo.Client.ReadHoldingRegisters(uint16(address-1), uint16(common.GetRegisterLength(tag.Type)))
 	default:
-		return nil, fmt.Errorf("[pkg/communication/modbus/modbus.go] [ReadModbusValue()] unsupported address type: %s", regType)
+		return Value{}, fmt.Errorf("[pkg/communication/modbus/modbus.go] [ReadModbusValue()] unsupported address type: %s", regType)
 	}
 
 	if err != nil {
-		return nil, err
+		return Value{}, err
 	}
 
 	value, convertErr := common.ConvertBytesToTagType(results, tag.Type)
 	if convertErr != nil {
-		return nil, convertErr
+		return Value{}, convertErr
 	}
 
 	if tag.Scaling {
 		value = common.ApplyScaling(value, tag.Scale, tag.Offset)
 	}
 
-	return value, nil
+	return Value{
+		Tag:         tag,
+		ScaledValue: value,
+		Otime:       startTime,
+	}, nil
 }
 
 // Reconnect ************************************************************************
