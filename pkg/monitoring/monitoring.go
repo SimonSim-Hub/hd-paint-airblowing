@@ -3,9 +3,9 @@ package monitoring
 import (
 	"fmt"
 	"iotedge-master/pkg/common/config"
+	"iotedge-master/pkg/common/systemLog"
 	timeUtil "iotedge-master/pkg/common/util/time"
 	"iotedge-master/pkg/communication/modbus"
-	"iotedge-master/pkg/logger"
 	"iotedge-master/pkg/script/server"
 	"iotedge-master/pkg/workers/common"
 	"iotedge-master/pkg/workers/monitoring"
@@ -14,7 +14,7 @@ import (
 )
 
 var (
-	log           = logger.GetLogger()
+	log           = systemLog.GetLogger()
 	workerConfigs []common.WorkerConfigEntry
 )
 
@@ -63,7 +63,7 @@ func InitMonitoring() {
 // ********** 비고		: 디바이스 코드에 해당하는 모든 네트워크를 순회하며 해당 네트워크 유형에 맞는 모니터링 함수를 호출합니다.
 // ***********************************************************************************
 func monitoringDevice(deviceCode string) {
-	log := logger.GetLogger()
+	log := systemLog.GetLogger()
 	log.Infof("[pkg/monitoring/monitoring.go] [monitoringDevice()] 디바이스 모니터링 시작: %s", deviceCode)
 
 	var wg sync.WaitGroup
@@ -148,33 +148,33 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 							// 순차적으로 태그 데이터 읽기
 							value, err := modbus.ReadModbusValue(readStartTime, networkCode, tag)
 							if err != nil {
-								logger.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 태그 데이터 읽기 실패 - 태그명: %s, 오류: %v\n", tag.Name, err)
+								systemLog.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 태그 데이터 읽기 실패 - 태그명: %s, 오류: %v\n", tag.Name, err)
 							} else {
 								// 데이터 처리 로직
 								for _, worker := range workerConfigs {
 									if worker.Enabled {
 										switch worker.Code {
 										case "N000001":
-											if len(monitoring.TagDataDBInsertQueue) > 2000 {
-												logger.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] DB 삽입 큐 사이즈가 1만을 초과함: %d", len(monitoring.TagDataDBInsertQueue))
+											/*if len(monitoring.TagDataDBInsertQueue) > 2000 {
+												systemLog.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] DB 삽입 큐 사이즈가 1만을 초과함: %d", len(monitoring.TagDataDBInsertQueue))
 												continue // 이 경우 데이터 전송을 스킵합니다.
 											}
 
 											request := value
 											monitoring.TagDataDBInsertQueue <- monitoring.TagDataDBInsertRequest(request)
-											log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] DB 삽입 큐로 데이터 전송: %s", tag.Name)
+											log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] DB 삽입 큐로 데이터 전송: %s", tag.Name)*/
 										case "N000002":
-											if len(monitoring.TagDataSendMQTTQueue) > 2000 {
-												logger.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] MQTT 전송 큐 사이즈가 1만을 초과함: %d", len(monitoring.TagDataSendMQTTQueue))
+											/*if len(monitoring.TagDataSendMQTTQueue) > 2000 {
+												systemLog.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] MQTT 전송 큐 사이즈가 1만을 초과함: %d", len(monitoring.TagDataSendMQTTQueue))
 												continue // 이 경우 데이터 전송을 스킵합니다.
 											}
 
 											request := value
 											monitoring.TagDataSendMQTTQueue <- monitoring.TagDataSendMQTTRequest(request)
-											log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] MQTT 전송 큐로 데이터 전송: %s", tag.Name)
+											log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] MQTT 전송 큐로 데이터 전송: %s", tag.Name)*/
 										case "N000003":
 											if len(monitoring.TagDataMemoryUpdateQueue) > 2000 {
-												logger.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 메모리 업데이트 큐 사이즈가 1만을 초과함: %d", len(monitoring.TagDataMemoryUpdateQueue))
+												systemLog.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 메모리 업데이트 큐 사이즈가 1만을 초과함: %d", len(monitoring.TagDataMemoryUpdateQueue))
 												continue // 이 경우 데이터 전송을 스킵합니다.
 											}
 

@@ -3,10 +3,10 @@ package common
 import (
 	"encoding/json"
 	"io/ioutil"
-	"iotedge-master/pkg/logger"
+	"iotedge-master/pkg/common/systemLog"
 )
 
-var log = logger.GetLogger()
+var log = systemLog.GetLogger()
 
 type WorkerConfigEntry struct {
 	Name    string `json:"name"`

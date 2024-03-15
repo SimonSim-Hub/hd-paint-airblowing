@@ -6,10 +6,10 @@ import (
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 	"io/ioutil"
 	"iotedge-master/pkg/common/config"
-	"iotedge-master/pkg/logger"
+	"iotedge-master/pkg/common/systemLog"
 )
 
-var log = logger.GetLogger()
+var log = systemLog.GetLogger()
 
 type TagDataSendMQTTRequest struct {
 	Tag         config.Tag
@@ -51,7 +51,7 @@ func TagDataSendMQTTWorker(client mqtt.Client) {
 	// 사이트 설정 로드
 	siteConfig, err := LoadSiteConfig("config/site.json")
 	if err != nil {
-		logger.LogInfoWithThrottle("사이트 설정 로드 실패: %v", err)
+		systemLog.LogInfoWithThrottle("사이트 설정 로드 실패: %v", err)
 		return
 	}
 
@@ -63,9 +63,9 @@ func TagDataSendMQTTWorker(client mqtt.Client) {
 		token := client.Publish(topicName, 0, false, messageBody)
 		token.Wait()
 		if token.Error() != nil {
-			logger.LogInfoWithThrottle("메시지 전송 실패: %v", token.Error())
+			systemLog.LogInfoWithThrottle("메시지 전송 실패: %v", token.Error())
 		} else {
-			logger.GetLogger().Debugf("MQTT로 메시지 전송됨: %s", messageBody) // logger 패키지의 사용법에 따라 적절히 수정
+			systemLog.GetLogger().Debugf("MQTT로 메시지 전송됨: %s", messageBody) // systemLog 패키지의 사용법에 따라 적절히 수정
 		}
 	}
 }

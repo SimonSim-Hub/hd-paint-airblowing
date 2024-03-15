@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"github.com/goburrow/modbus"
 	"iotedge-master/pkg/common/config"
+	"iotedge-master/pkg/common/systemLog"
 	"iotedge-master/pkg/communication/common"
-	"iotedge-master/pkg/logger"
 	"strconv"
 	"sync"
 	"time"
 )
 
-var log = logger.GetLogger()
+var log = systemLog.GetLogger()
 
 type ModbusClientInfo struct {
 	Client  modbus.Client
@@ -143,7 +143,7 @@ func Reconnect(networkCode string) (bool, error) {
 
 		err := handler.Connect()
 		if err != nil {
-			logger.LogInfoWithThrottle("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 실패: %s", networkCode)
+			systemLog.LogInfoWithThrottle("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 실패: %s", networkCode)
 			return false, err
 		}
 

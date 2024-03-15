@@ -6,7 +6,7 @@ import (
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 	"io/ioutil"
 	"iotedge-master/pkg/common/config"
-	"iotedge-master/pkg/logger"
+	"iotedge-master/pkg/common/systemLog"
 	"log"
 	"strings"
 )
@@ -16,7 +16,7 @@ func InitMQTTClient(brokerURL, clientID, baseTopic, suffix string) {
 	// 사이트 설정 로드
 	siteConfig, err := LoadSiteConfig("config/site.json")
 	if err != nil {
-		logger.LogInfoWithThrottle("사이트 설정 로드 실패: %v", err)
+		systemLog.LogInfoWithThrottle("사이트 설정 로드 실패: %v", err)
 		return
 	}
 

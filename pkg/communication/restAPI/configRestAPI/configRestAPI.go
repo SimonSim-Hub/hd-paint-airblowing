@@ -14,11 +14,11 @@ type Config struct {
 }
 
 var configPaths = map[string]string{
-	"devices":  "config/devices.json",
-	"networks": "config/networks.json",
-	"tags":     "config/tags.json",
-	"workers":  "config/workers.json",
-	"logger":   "config/logger.json",
+	"devices":   "config/devices.json",
+	"networks":  "config/networks.json",
+	"tags":      "config/tags.json",
+	"workers":   "config/workers.json",
+	"systemLog": "config/systemLog.json",
 }
 
 func InitConfigRestAPI() {
