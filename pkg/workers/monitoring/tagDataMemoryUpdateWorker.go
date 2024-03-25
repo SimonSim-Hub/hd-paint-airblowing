@@ -13,9 +13,8 @@ type TagDataMemoryUpdateRequest struct {
 
 var (
 	TagDataMemoryUpdateQueue = make(chan TagDataMemoryUpdateRequest, 10000)
-	CurrentTags              = make(map[string]TagState)
-	OldTags                  = make(map[string]TagState)
-	mu                       sync.Mutex
+	CurrentTags              sync.Map // 변경됨
+	OldTags                  sync.Map // 변경됨
 )
 
 type TagState struct {
@@ -64,33 +63,37 @@ func TagDataMemoryUpdateWorkers() {
 //
 // ***************************************************************************************************
 func UpdateTagDataInMemory(tag config.Tag, newValue interface{}) {
-	mu.Lock()
-	defer mu.Unlock()
-
-	tagName := tag.Name
 	tagCode := tag.Code
-	log.Debugf("[pkg/workers/tagDataMemoryUpdateWorker.go] [UpdateTagDataInMemory] 메모리 업데이트 중: %s", tagName)
 
-	// 현재 태그 상태 확인 및 업데이트
-	if current, exists := CurrentTags[tagName]; exists {
-		// 새로운 값과 현재 값이 다를 경우에만 OldTags 업데이트
+	// CurrentTags에서 기존 태그 상태를 로드합니다.
+	value, ok := CurrentTags.Load(tagCode)
+	var oldValue interface{} // 이전 값을 저장할 변수
+
+	needToUpdate := !ok // 존재하지 않으면 업데이트 필요
+
+	// 존재하는 경우, 값 비교를 통해 업데이트 여부 결정
+	if ok {
+		current := value.(TagState) // Type assertion 필요
+		oldValue = current.Value    // oldValue에 이전 값을 저장합니다.
 		if current.Value != newValue {
-
-			// 이전 상태를 OldTags에 저장
-			OldTags[tagName] = current
-			log.Debugf("[pkg/workers/tagDataMemoryUpdateWorker.go] [UpdateTagDataInMemory] 이전 태그 상태 업데이트: %s, 이전 값: %v", tagName, current.Value)
-
-			// 새로운 값으로 CurrentTags 업데이트
-			CurrentTags[tagName] = TagState{Tag: tag, Value: newValue}
-			log.Debugf("[pkg/workers/tagDataMemoryUpdateWorker.go] [UpdateTagDataInMemory] [%s] 태그 상태 메모리에 새롭게 업데이트 완료, 새 값: %v", tagName, newValue)
-
-			// 여기서 변경 사항을 리스너에게 알립니다.
-			notifyTagChangeListeners(tagCode, current.Value, newValue)
+			needToUpdate = true
 		}
-	} else {
-		// 태그가 CurrentTags에 존재하지 않는 경우, 새로운 태그로 추가
-		CurrentTags[tagName] = TagState{Tag: tag, Value: newValue}
-		log.Debugf("[pkg/workers/tagDataMemoryUpdateWorker.go] [UpdateTagDataInMemory] 새 태그 추가: %s, 값: %v", tagName, newValue)
+	}
+
+	if needToUpdate {
+		if ok {
+			// 이전 값을 OldTags에 저장합니다.
+			// oldValue가 아닌 value를 저장하는 것은 value가 TagState 전체를 포함하고 있기 때문입니다.
+			OldTags.Store(tagCode, value)
+		}
+		// 새로운 값을 CurrentTags에 저장합니다.
+		CurrentTags.Store(tagCode, TagState{Tag: tag, Value: newValue})
+
+		// 변경 사항이 있을 경우 리스너에게 알림
+		if ok {
+			// oldValue는 태그가 존재할 때만 의미가 있으므로, ok가 true인 경우에만 notifyTagChangeListeners를 호출합니다.
+			notifyTagChangeListeners(tagCode, oldValue, newValue)
+		}
 	}
 }
 
@@ -101,8 +104,6 @@ func UpdateTagDataInMemory(tag config.Tag, newValue interface{}) {
 // ********** 비고    : 등록된 리스너는 태그의 값이 변경될 때마다 호출되어, 태그 값 변경에 대한 사용자 정의 작업을 수행할 수 있습니다.
 // ***************************************************************************************************
 func RegisterTagChangeListener(tagCode string, listener TagChangeListener) {
-	mu.Lock()
-	defer mu.Unlock()
 	tagChangeListeners[tagCode] = append(tagChangeListeners[tagCode], listener)
 }
 

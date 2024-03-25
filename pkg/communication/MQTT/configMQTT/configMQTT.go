@@ -7,16 +7,20 @@ import (
 	"io/ioutil"
 	"iotedge-master/pkg/common/config"
 	"iotedge-master/pkg/common/systemLog"
-	"log"
 	"strings"
 )
+
+// SiteConfig 구조체 정의
+type SiteConfig struct {
+	Name string `json:"name"`
+}
 
 // InitMQTTClient 함수는 MQTT 클라이언트를 초기화하고, 동적으로 토픽 이름을 생성하여 구독을 설정합니다.
 func InitMQTTClient(brokerURL, clientID, baseTopic, suffix string) {
 	// 사이트 설정 로드
 	siteConfig, err := LoadSiteConfig("config/site.json")
 	if err != nil {
-		systemLog.LogInfoWithThrottle("사이트 설정 로드 실패: %v", err)
+		systemLog.Errorf("[pkg/communication/MQTT/configMQTT.go] [InitMQTTClient()] 사이트 설정 로드 실패: %v", err)
 		return
 	}
 
@@ -29,17 +33,17 @@ func InitMQTTClient(brokerURL, clientID, baseTopic, suffix string) {
 	opts := mqtt.NewClientOptions().AddBroker(brokerURL).SetClientID(clientID)
 	opts.OnConnect = func(c mqtt.Client) {
 		if token := c.Subscribe(topicName, 1, handleMessage); token.Wait() && token.Error() != nil {
-			log.Fatalf("Could not subscribe to topic %s: %v", topicName, token.Error())
+			systemLog.Errorf("[pkg/communication/MQTT/configMQTT.go] [InitMQTTClient()] 구독할 수 없습니다. topic %s: %v", topicName, token.Error())
 		} else {
-			log.Printf("Subscribed to topic: %s", topicName)
+			systemLog.Infof("[pkg/communication/MQTT/configMQTT.go] [InitMQTTClient()] 주제를 구독했습니다. : %s", topicName)
 		}
 	}
 
 	client := mqtt.NewClient(opts)
 	if token := client.Connect(); token.Wait() && token.Error() != nil {
-		log.Fatalf("Failed to connect to MQTT broker: %v", token.Error())
+		systemLog.Errorf("[pkg/communication/MQTT/configMQTT.go] [InitMQTTClient()] MQTT 브로커에 연결하지 못했습니다. : %v", token.Error())
 	} else {
-		log.Printf("Connected to MQTT broker at: %s", brokerURL)
+		systemLog.Infof("[pkg/communication/MQTT/configMQTT.go] [InitMQTTClient()] MQTT 브로커에 연결됨 : %s", brokerURL)
 	}
 }
 
@@ -70,7 +74,7 @@ func handleGetRequest(client mqtt.Client, topic, name string) {
 	data, err := ioutil.ReadFile(filePath)
 	if err != nil {
 		// 오류 처리
-		log.Println("Error reading file:", err)
+		systemLog.Errorf("[pkg/communication/MQTT/configMQTT.go] [handleGetRequest()] 파일을 읽는 중 오류가 발생했습니다. :", err)
 		return
 	}
 	responseTopic := topic + "/response"
@@ -82,15 +86,10 @@ func handleSendRequest(client mqtt.Client, topic, name, jsonData string) {
 	err := ioutil.WriteFile(filePath, []byte(jsonData), 0644)
 	if err != nil {
 		// 오류 처리
-		log.Println("Error writing file:", err)
+		systemLog.Errorf("[pkg/communication/MQTT/configMQTT.go] [handleSendRequest()] 파일 쓰기 오류 :", err)
 		return
 	}
 	// 성공 응답 보내기 (선택적)
-}
-
-// SiteConfig 구조체 정의
-type SiteConfig struct {
-	Name string `json:"name"`
 }
 
 // LoadSiteConfig *********************************************************************************

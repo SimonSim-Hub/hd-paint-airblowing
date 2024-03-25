@@ -1,12 +1,11 @@
 package monitoring
 
 import (
-	"fmt"
 	"iotedge-master/pkg/common/config"
 	"iotedge-master/pkg/common/systemLog"
 	timeUtil "iotedge-master/pkg/common/util/time"
 	"iotedge-master/pkg/communication/modbus"
-	"iotedge-master/pkg/script/server"
+	"iotedge-master/pkg/system/script"
 	"iotedge-master/pkg/workers/common"
 	"iotedge-master/pkg/workers/monitoring"
 	"sync"
@@ -14,8 +13,8 @@ import (
 )
 
 var (
-	log           = systemLog.GetLogger()
 	workerConfigs []common.WorkerConfigEntry
+	configMutex   sync.RWMutex
 )
 
 // InitMonitoring *********************************************************************
@@ -25,35 +24,37 @@ var (
 // ********** 비고		: 설정 파일을 로드하여 활성화된 워커를 초기화하고, 각 디바이스에 대한 모니터링을 시작합니다.
 // ************************************************************************************
 func InitMonitoring() {
-	log.Infof("[pkg/monitoring/monitoring.go] [InitMonitoring()] 모니터링 초기화 시작")
+	systemLog.Infof("[pkg/monitoring/monitoring.go] [InitMonitoring()] 모니터링 초기화 시작")
 
-	server.SetupTagChangeListeners()
+	script.SetupTagChangeListeners()
 
-	filePath := "config/workers.json" // 설정 파일의 실제 경로로 대체
+	filePath := "config/worker/workers.json" // 설정 파일의 실제 경로로 대체
 	workerConfigs = common.LoadWorkerConfig(filePath)
 
 	for _, worker := range workerConfigs {
 		if worker.Enabled {
-			log.Infof("[pkg/monitoring/monitoring.go] [InitMonitoring()] 워커 초기화: %s    %s", worker.Code, worker.Name)
+			systemLog.Infof("[pkg/monitoring/monitoring.go] [InitMonitoring()] 워커 초기화: %s    %s", worker.Code, worker.Name)
 			switch worker.Code {
 			case "N000001":
-				monitoring.InitTagDataDBInsertDBWorkers(worker.Size)
+				// monitoring.InitTagDataDBInsertDBWorkers(worker.Size)
 			case "N000002":
 				monitoring.InitTagDataSendMQTTWorkers(worker.Size)
 			case "N000003":
 				monitoring.InitTagDataMemoryUpdateWorkers(worker.Size)
 			default:
-				log.Warnf("[pkg/monitoring/monitoring.go] [InitMonitoring()] 알 수 없거나 비활성화된 워커 코드: %s    %s", worker.Code, worker.Name)
+				systemLog.Infof("[pkg/monitoring/monitoring.go] [InitMonitoring()] 알 수 없거나 비활성화된 워커 코드: %s    %s", worker.Code, worker.Name)
 			}
 		}
 	}
 
+	configMutex.RLock()
 	for _, device := range config.GlobalConfig.Devices {
-		log.Infof("[pkg/monitoring/monitoring.go] [InitMonitoring()] 디바이스 모니터링 시작: %s    %s", device.Code, device.Name)
+		systemLog.Infof("[pkg/monitoring/monitoring.go] [InitMonitoring()] 디바이스 모니터링 시작: %s    %s", device.Code, device.Name)
 		go monitoringDevice(device.Code)
 	}
+	configMutex.RUnlock()
 
-	log.Infof("[pkg/monitoring/monitoring.go] [InitMonitoring()] 모니터링 초기화 완료")
+	systemLog.Infof("[pkg/monitoring/monitoring.go] [InitMonitoring()] 모니터링 초기화 완료")
 }
 
 // monitoringDevice ******************************************************************
@@ -63,11 +64,11 @@ func InitMonitoring() {
 // ********** 비고		: 디바이스 코드에 해당하는 모든 네트워크를 순회하며 해당 네트워크 유형에 맞는 모니터링 함수를 호출합니다.
 // ***********************************************************************************
 func monitoringDevice(deviceCode string) {
-	log := systemLog.GetLogger()
-	log.Infof("[pkg/monitoring/monitoring.go] [monitoringDevice()] 디바이스 모니터링 시작: %s", deviceCode)
+	systemLog.Infof("[pkg/monitoring/monitoring.go] [monitoringDevice()] 디바이스 모니터링 시작: %s", deviceCode)
 
 	var wg sync.WaitGroup
 
+	configMutex.RLock()
 	for _, device := range config.GlobalConfig.Devices {
 		if device.Code == deviceCode && device.Enabled {
 			for _, globalNetwork := range config.GlobalConfig.Networks {
@@ -80,11 +81,11 @@ func monitoringDevice(deviceCode string) {
 							for {
 								err := modbus.NewModbusTCPClient(n)
 								if err != nil {
-									log.Errorf("[pkg/monitoring/monitoring.go] [monitoringDevice()] 모드버스 클라이언트 생성 실패: %v. 재시도합니다.", err)
+									systemLog.Errorf("[pkg/monitoring/monitoring.go] [monitoringDevice()] 모드버스 클라이언트 생성 실패: %v. 재시도합니다.", err)
 									time.Sleep(2 * time.Second)
 									continue
 								}
-								log.Infof("[pkg/monitoring/monitoring.go] [monitoringDevice()] 모드버스 클라이언트 생성 완료: %s    %s", network.Code, network.Name)
+								systemLog.Infof("[pkg/monitoring/monitoring.go] [monitoringDevice()] 모드버스 클라이언트 생성 완료: %s    %s", network.Code, network.Name)
 								monitorModbusTCPNetwork(deviceCode, network)
 								break
 							}
@@ -97,9 +98,10 @@ func monitoringDevice(deviceCode string) {
 			break
 		}
 	}
+	configMutex.RUnlock()
 
 	wg.Wait()
-	log.Infof("[pkg/monitoring/monitoring.go] [monitoringDevice()] 디바이스 모니터링 완료: %s", deviceCode)
+	systemLog.Infof("[pkg/monitoring/monitoring.go] [monitoringDevice()] 디바이스 모니터링 완료: %s", deviceCode)
 }
 
 // monitorModbusTCPNetwork ***********************************************************
@@ -119,27 +121,28 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 	for {
 		select {
 		case <-ticker.C:
-			startTime := time.Now() // AAA - 코드 실행 시간 측정 시작
+			//startTime := time.Now() // AAA - 코드 실행 시간 측정 시작
 
 			readStartTime := timeUtil.GetCurrentTimeAsString()
 
 			if isReading {
-				log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 이전 읽기 요청 처리 중: %s", networkCode)
+				systemLog.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 이전 읽기 요청 처리 중: %s", networkCode)
 				continue
 			}
 
 			isReading = true
 
+			configMutex.RLock()
 			for _, device := range config.GlobalConfig.Devices {
 				if device.Code == deviceCode && device.Enabled {
 					// 네트워크 연결 상태 확인 및 필요시 재연결 시도
 					if !modbus.CheckConnection(networkCode) {
 						reconnected, err := modbus.Reconnect(networkCode)
 						if err != nil || !reconnected {
-							log.Errorf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 재연결 시도 실패: %s, 오류: %v\n", networkCode, err)
+							systemLog.Errorf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 재연결 시도 실패: %s, 오류: %v\n", networkCode, err)
 							continue // 재연결 실패 시 다음 주기까지 기다립니다.
 						} else {
-							log.Infof("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 재연결 성공: %s\n", networkCode)
+							systemLog.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 재연결 성공: %s\n", networkCode)
 						}
 					}
 
@@ -148,7 +151,7 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 							// 순차적으로 태그 데이터 읽기
 							value, err := modbus.ReadModbusValue(readStartTime, networkCode, tag)
 							if err != nil {
-								systemLog.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 태그 데이터 읽기 실패 - 태그명: %s, 오류: %v\n", tag.Name, err)
+								systemLog.Errorf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 태그 데이터 읽기 실패 - 태그명: %s, 오류: %v\n", tag.Name, err)
 							} else {
 								// 데이터 처리 로직
 								for _, worker := range workerConfigs {
@@ -156,7 +159,7 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 										switch worker.Code {
 										case "N000001":
 											/*if len(monitoring.TagDataDBInsertQueue) > 2000 {
-												systemLog.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] DB 삽입 큐 사이즈가 1만을 초과함: %d", len(monitoring.TagDataDBInsertQueue))
+												systemLog.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] DB 삽입 큐 사이즈가 2000을 초과함: %d", len(monitoring.TagDataDBInsertQueue))
 												continue // 이 경우 데이터 전송을 스킵합니다.
 											}
 
@@ -165,7 +168,7 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 											log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] DB 삽입 큐로 데이터 전송: %s", tag.Name)*/
 										case "N000002":
 											/*if len(monitoring.TagDataSendMQTTQueue) > 2000 {
-												systemLog.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] MQTT 전송 큐 사이즈가 1만을 초과함: %d", len(monitoring.TagDataSendMQTTQueue))
+												systemLog.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] MQTT 전송 큐 사이즈가 2000을 초과함: %d", len(monitoring.TagDataSendMQTTQueue))
 												continue // 이 경우 데이터 전송을 스킵합니다.
 											}
 
@@ -174,15 +177,15 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 											log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] MQTT 전송 큐로 데이터 전송: %s", tag.Name)*/
 										case "N000003":
 											if len(monitoring.TagDataMemoryUpdateQueue) > 2000 {
-												systemLog.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 메모리 업데이트 큐 사이즈가 1만을 초과함: %d", len(monitoring.TagDataMemoryUpdateQueue))
+												systemLog.Infof("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 메모리 업데이트 큐 사이즈가 2000을 초과함: %d", len(monitoring.TagDataMemoryUpdateQueue))
 												continue // 이 경우 데이터 전송을 스킵합니다.
 											}
 
 											request := value
 											monitoring.TagDataMemoryUpdateQueue <- monitoring.TagDataMemoryUpdateRequest(request)
-											log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 메모리 업데이트 큐로 데이터 전송: %s", tag.Name)
+											systemLog.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 메모리 업데이트 큐로 데이터 전송: %s", tag.Name)
 										default:
-											log.Warnf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 알 수 없거나 비활성화된 워커 코드: %s", worker.Code)
+											systemLog.Warnf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 알 수 없거나 비활성화된 워커 코드: %s", worker.Code)
 										}
 									}
 								}
@@ -191,19 +194,20 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 					}
 				}
 			}
+			configMutex.RUnlock()
 
 			isReading = false // 읽기 완료 후 상태 초기화
 
 			// 인터벌 업데이트 확인 및 적용
 			newInterval := getNetworkInterval(networkCode)
 			if newInterval != networkInterval {
-				log.Infof("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 인터벌 업데이트: %s, 새 인터벌: %d ms", networkCode, newInterval)
+				systemLog.Infof("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 인터벌 업데이트: %s, 새 인터벌: %d ms", networkCode, newInterval)
 				ticker.Reset(time.Duration(newInterval) * time.Millisecond)
 				networkInterval = newInterval
 			}
 
-			executionTime := time.Since(startTime) // 실행 시간 계산
-			fmt.Printf("===================== Code execution time from AAA to BBB: %v ms\n", executionTime.Milliseconds())
+			//executionTime := time.Since(startTime) // 실행 시간 계산
+			//fmt.Printf("===================== Code execution time from AAA to BBB: %v ms\n", executionTime.Milliseconds())
 		}
 	}
 }
@@ -215,6 +219,7 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 // ********** 비고		: 네트워크 코드가 유효하지 않거나 찾을 수 없는 경우 0을 반환합니다.
 // ***********************************************************************************
 func getNetworkInterval(networkCode string) int {
+	configMutex.RLock()
 	for _, network := range config.GlobalConfig.Networks {
 		switch n := network.(type) {
 		case *config.ModbusTCPNetwork:
@@ -227,5 +232,6 @@ func getNetworkInterval(networkCode string) int {
 			}
 		}
 	}
+	configMutex.RUnlock()
 	return 0
 }

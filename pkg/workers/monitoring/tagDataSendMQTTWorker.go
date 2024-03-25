@@ -9,8 +9,6 @@ import (
 	"iotedge-master/pkg/common/systemLog"
 )
 
-var log = systemLog.GetLogger()
-
 type TagDataSendMQTTRequest struct {
 	Tag         config.Tag
 	ScaledValue interface{}
@@ -33,7 +31,7 @@ func InitTagDataSendMQTTWorkers(size int) {
 
 	client := mqtt.NewClient(opts)
 	if token := client.Connect(); token.Wait() && token.Error() != nil {
-		log.Fatalf("MQTT에 연결 실패: %v", token.Error())
+		systemLog.Errorf("[pkg/workers/monitoring/tagDataMemoryUpdateWorker.go] [InitTagDataSendMQTTWorkers()] MQTT에 연결 실패: %v", token.Error())
 	}
 
 	for i := 0; i < size; i++ {
@@ -49,9 +47,9 @@ func InitTagDataSendMQTTWorkers(size int) {
 // **************************************************************************************************
 func TagDataSendMQTTWorker(client mqtt.Client) {
 	// 사이트 설정 로드
-	siteConfig, err := LoadSiteConfig("config/site.json")
+	siteConfig, err := LoadSiteConfig("config/common/site.json")
 	if err != nil {
-		systemLog.LogInfoWithThrottle("사이트 설정 로드 실패: %v", err)
+		systemLog.Errorf("[pkg/workers/monitoring/tagDataMemoryUpdateWorker.go] [TagDataSendMQTTWorker()] 사이트 설정 로드 실패: %v", err)
 		return
 	}
 
@@ -63,9 +61,9 @@ func TagDataSendMQTTWorker(client mqtt.Client) {
 		token := client.Publish(topicName, 0, false, messageBody)
 		token.Wait()
 		if token.Error() != nil {
-			systemLog.LogInfoWithThrottle("메시지 전송 실패: %v", token.Error())
+			systemLog.Errorf("[pkg/workers/monitoring/tagDataMemoryUpdateWorker.go] [TagDataSendMQTTWorker()] 메시지 전송 실패: %v", token.Error())
 		} else {
-			systemLog.GetLogger().Debugf("MQTT로 메시지 전송됨: %s", messageBody) // systemLog 패키지의 사용법에 따라 적절히 수정
+			systemLog.Debugf("[pkg/workers/monitoring/tagDataMemoryUpdateWorker.go] [TagDataSendMQTTWorker()] MQTT로 메시지 전송됨: %s", messageBody) // systemLog 패키지의 사용법에 따라 적절히 수정
 		}
 	}
 }

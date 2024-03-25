@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	_ "github.com/lib/pq" // PostgreSQL 드라이버 임포트
+	"iotedge-master/pkg/common/systemLog"
 	"time"
 )
 
@@ -32,4 +33,25 @@ func NewDBClient(dbConfig DBConfig) (*sql.DB, error) {
 	db.SetConnMaxLifetime(5 * time.Minute)
 
 	return db, nil
+}
+
+func CreateTableIfNotExists(db *sql.DB, tableName string) {
+	// 지정된 테이블 구조로 테이블 생성 SQL 문 수정
+	createTableSQL := fmt.Sprintf(`
+    CREATE TABLE IF NOT EXISTS public.%s
+    (
+        otime timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        site_code character varying COLLATE pg_catalog."default",
+        site_name character varying COLLATE pg_catalog."default",
+        mac character varying COLLATE pg_catalog."default",
+        code character varying COLLATE pg_catalog."default",
+        name character varying COLLATE pg_catalog."default",
+        value character varying COLLATE pg_catalog."default"
+    );`, tableName)
+
+	if _, err := db.Exec(createTableSQL); err != nil {
+		systemLog.Errorf("[pkg/database/postgreSQL/postgreSQL.go] [CreateTableIfNotExists()] 테이블을 생성하지 못했습니다. '%s': %v", tableName, err)
+	} else {
+		systemLog.Infof("[pkg/database/postgreSQL/postgreSQL.go] [CreateTableIfNotExists()] Table '%s' 생성되었거나 이미 존재합니다.", tableName)
+	}
 }

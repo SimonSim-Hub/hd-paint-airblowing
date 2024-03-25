@@ -11,8 +11,6 @@ import (
 	"time"
 )
 
-var log = systemLog.GetLogger()
-
 type ModbusClientInfo struct {
 	Client  modbus.Client
 	Handler *modbus.TCPClientHandler // TCP 핸들러를 저장
@@ -23,8 +21,6 @@ type Value struct {
 	ScaledValue interface{}
 	Otime       string
 }
-
-var Values []Value
 
 var ModbusClients = make(map[string]ModbusClientInfo)
 var mutex sync.Mutex
@@ -40,11 +36,10 @@ func NewModbusTCPClient(network *config.ModbusTCPNetwork) error {
 	defer mutex.Unlock()
 
 	if _, exists := ModbusClients[network.Code]; exists {
-		log.Errorf("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] 이미 '%s' 코드를 가진 모드버스 클라이언트 핸들러가 존재합니다", network.Code)
 		return fmt.Errorf("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] 이미 '%s' 코드를 가진 모드버스 클라이언트 핸들러가 존재합니다", network.Code)
 	}
 
-	log.Infof("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] Modbus TCP 클라이언트 생성 시도: %s", network.Code)
+	systemLog.Infof("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] Modbus TCP 클라이언트 생성 시도: %s", network.Code)
 
 	handler := modbus.NewTCPClientHandler(fmt.Sprintf("%s:%d", network.IP, network.Port))
 	handler.Timeout = time.Duration(network.Timeout) * time.Millisecond
@@ -52,7 +47,7 @@ func NewModbusTCPClient(network *config.ModbusTCPNetwork) error {
 
 	err := handler.Connect()
 	if err != nil {
-		log.Errorf("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] Modbus 연결 실패: %s %v", network.Code, err)
+		systemLog.Errorf("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] Modbus 연결 실패: %s %v", network.Code, err)
 		return err
 	}
 
@@ -62,7 +57,7 @@ func NewModbusTCPClient(network *config.ModbusTCPNetwork) error {
 		Handler: handler,
 	}
 
-	log.Infof("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] Modbus 서버 연결 성공: %s", network.Code)
+	systemLog.Infof("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] Modbus 서버 연결 성공: %s", network.Code)
 	return nil
 }
 
@@ -130,12 +125,12 @@ func Reconnect(networkCode string) (bool, error) {
 
 	networkStruct, err := config.GetNetworkStruct(networkCode)
 	if err != nil {
-		log.Errorf("네트워크 구조체 조회 중 오류 발생: %v", err)
+		systemLog.Errorf("[pkg/communication/modbus/modbus.go] [Reconnect()] 네트워크 구조체 조회 중 오류 발생: %v", err)
 	}
 
 	switch network := networkStruct.(type) {
 	case *config.ModbusTCPNetwork:
-		fmt.Println("Modbus TCP 네트워크:", network)
+		systemLog.Infof("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus TCP 네트워크:", network)
 
 		handler := modbus.NewTCPClientHandler(fmt.Sprintf("%s:%d", network.IP, network.Port))
 		handler.Timeout = time.Duration(network.Timeout) * time.Millisecond
@@ -143,7 +138,7 @@ func Reconnect(networkCode string) (bool, error) {
 
 		err := handler.Connect()
 		if err != nil {
-			systemLog.LogInfoWithThrottle("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 실패: %s", networkCode)
+			systemLog.Errorf("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 실패: %s", networkCode)
 			return false, err
 		}
 
@@ -154,14 +149,24 @@ func Reconnect(networkCode string) (bool, error) {
 		}
 	}
 
-	log.Infof("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 성공: %s", networkCode)
+	systemLog.Infof("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 성공: %s", networkCode)
 	return true, nil
 }
 
+// CheckConnection *********************************************************************
+// ********** 기능    : 지정된 네트워크 코드에 해당하는 Modbus 클라이언트의 연결 상태를 확인합니다.
+// ********** INPUT   : networkCode - 연결 상태를 확인할 Modbus 네트워크의 고유 코드
+// ********** OUTPUT  : bool - 연결이 유효한 경우 true, 그렇지 않은 경우 false 반환
+// ********** 비고    : 이 함수는 네트워크 코드에 해당하는 Modbus 클라이언트가 존재하는지 확인하고,
+//   - 존재하는 경우 해당 클라이언트를 사용하여 Modbus 서버에 경량의 요청(예: 단일 레지스터 읽기)을 수행하여
+//   - 연결 상태를 검증합니다. 요청이 성공하면 연결이 유효한 것으로 간주하고 true를,
+//   - 실패하면 연결이 끊어진 것으로 간주하고 false를 반환합니다.
+//
+// ***************************************************************************************
 func CheckConnection(networkCode string) bool {
 	clientInfo, exists := ModbusClients[networkCode]
 	if !exists {
-		log.Errorf("[pkg/communication/modbus/modbus.go] [CheckConnection()] 클라이언트를 찾을 수 없습니다: %s", networkCode)
+		systemLog.Errorf("[pkg/communication/modbus/modbus.go] [CheckConnection()] 클라이언트를 찾을 수 없습니다: %s", networkCode)
 		return false
 	}
 
@@ -170,7 +175,7 @@ func CheckConnection(networkCode string) bool {
 	_, err := clientInfo.Client.ReadHoldingRegisters(0, 1)
 	if err != nil {
 		// 요청 실패 시, 연결이 끊어진 것으로 간주합니다.
-		log.Errorf("[pkg/communication/modbus/modbus.go] [CheckConnection()] 연결 확인 실패: %s, 오류: %v", networkCode, err)
+		systemLog.Errorf("[pkg/communication/modbus/modbus.go] [CheckConnection()] 연결 확인 실패: %s, 오류: %v", networkCode, err)
 		return false
 	}
 

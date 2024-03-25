@@ -4,11 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
+	"sync"
+
 	// "iotedge-master/pkg/common/systemLog"
 	"net"
 )
-
-// var log = systemLog.GetLogger()
 
 type SystemLogConfig struct {
 	Level            string `json:"level"`
@@ -18,6 +18,14 @@ type SystemLogConfig struct {
 	MaxAge           int    `json:"maxAge"` // in days
 	Compress         bool   `json:"compress"`
 	ThrottleDuration int64  `json:"throttleDuration"` // in milliseconds
+}
+
+type SiteConfig struct {
+	Code    string `json:"code"`
+	Name    string `json:"name"`
+	MqttUrl string `json:"mqttUrl"`
+	RestApi string `json:"restApi"`
+	Mac     string `json:"mac"`
 }
 
 type Device struct {
@@ -66,10 +74,11 @@ type LoggerMaster struct {
 	Name     string `json:"name"`
 	Code     string `json:"code"`
 	Mode     string `json:"mode"`
-	Interval string `json:"interval"`
+	Interval int64  `json:"interval"`
 	Type     string `json:"type"`
 	Table    string `json:"table"`
 	Server   string `json:"server"`
+	Port     string `json:"port"`
 	Database string `json:"database"`
 	ID       string `json:"id"`
 	Password string `json:"password"`
@@ -84,6 +93,7 @@ type LoggerList struct {
 
 type configData struct {
 	SystemLog    *SystemLogConfig
+	Site         *SiteConfig
 	Devices      []Device
 	Networks     []Network
 	Tags         []Tag
@@ -91,77 +101,91 @@ type configData struct {
 	LoggerList   []LoggerList
 }
 
+var configMutex sync.RWMutex
+
 var MACAddress string
 var GlobalConfig configData
 
-// InitGlobalConfig *********************************************************************************
+// InitGlobalConfig ***************************************************************************
 // ********** 기능		: 초기 설정 데이터 로드
 // ********** INPUT		: devicesFile, networksFile, tagsFile - 각각 디바이스, 네트워크, 태그 설정 파일의 경로
 // ********** OUTPUT	: *ConfigData, error - 설정 데이터 및 발생할 수 있는 오류
 // ********** 비고		: 설정 파일들을 읽어서 ConfigData 구조체를 생성하고 반환
 // ********************************************************************************************
-// InitGlobalConfig 함수는 주어진 설정 파일들을 읽어와서 전역 설정 변수에 저장합니다.
-func InitGlobalConfig(systemLogFile, devicesFile, networksFile, tagsFile, loggerMasterFile, loggerListFile string) {
-	// log.Debug("[pkg/common/config/config.go] [InitGlobalConfig()] MAC Address 조회 시작")
+func InitGlobalConfig(systemLogFile, siteFile, devicesFile, networksFile, tagsFile, loggerMasterFile, loggerListFile string) {
+	configMutex.Lock()
+	defer configMutex.Unlock()
+
+	fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] MAC Address 조회 시작")
 	MACAddress = GetMACAddress()
 
-	// loggerMasterFile 로부터 로거 설정을 읽어와서 systemLog 패키지의 설정을 업데이트하는 부분을 추가합니다.
+	// systemLogFile 로부터 로거 설정을 읽어와서 systemLog 패키지의 설정을 업데이트하는 부분을 추가합니다.
 	systemLogConfig, err := ReadSystemLogConfig(systemLogFile)
 	if err != nil {
-		// log.Errorf("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 설정 파일 읽기 오류: %v", err)
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 설정 파일 읽기 오류: %v", err)
 	} else {
 		GlobalConfig.SystemLog = systemLogConfig
-		// log.Info("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 설정 파일 로드 성공")
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 설정 파일 로드 성공")
+	}
+
+	// Site 설정 파일 로드
+	siteConfig, err := ReadSiteConfig(siteFile)
+	if err != nil {
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 사이트 설정 파일 읽기 오류: %v", err)
+		GlobalConfig.Site = nil
+	} else {
+		GlobalConfig.Site = siteConfig
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 사이트 설정 파일 로드 성공")
 	}
 
 	// Devices 설정 파일 로드
 	devices, err := ReadDevicesConfig(devicesFile)
 	if err != nil {
-		// log.Errorf("[pkg/common/config/config.go] [InitGlobalConfig()] 디바이스 설정 파일 읽기 오류: %v", err)
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 디바이스 설정 파일 읽기 오류: %v", err)
 		GlobalConfig.Devices = []Device{}
 	} else {
 		GlobalConfig.Devices = devices
-		// log.Info("[pkg/common/config/config.go] [InitGlobalConfig()] 디바이스 설정 파일 로드 성공")
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 디바이스 설정 파일 로드 성공")
 	}
 
 	// Networks 설정 파일 로드
 	networks, err := ReadNetworksConfig(networksFile)
 	if err != nil {
-		// log.Errorf("[pkg/common/config/config.go] [InitGlobalConfig()] 네트워크 설정 파일 읽기 오류: %v", err)
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 네트워크 설정 파일 읽기 오류: %v", err)
 		GlobalConfig.Networks = []Network{}
 	} else {
 		GlobalConfig.Networks = networks
-		// log.Info("[pkg/common/config/config.go] [InitGlobalConfig()] 네트워크 설정 파일 로드 성공")
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 네트워크 설정 파일 로드 성공")
 	}
 
 	// Tags 설정 파일 로드
 	tags, err := ReadTagsConfig(tagsFile)
 	if err != nil {
-		// log.Errorf("[pkg/common/config/config.go] [InitGlobalConfig()] 태그 설정 파일 읽기 오류: %v", err)
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 태그 설정 파일 읽기 오류: %v", err)
 		GlobalConfig.Tags = []Tag{}
 	} else {
 		GlobalConfig.Tags = tags
-		// log.Info("[pkg/common/config/config.go] [InitGlobalConfig()] 태그 설정 파일 로드 성공")
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 태그 설정 파일 로드 성공")
 	}
 
 	// LoggerMaster 설정 파일 로드
 	loggerMaster, err := ReadLoggerMasterConfig(loggerMasterFile)
 	if err != nil {
-		// log.Errorf("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 마스터 설정 파일 읽기 오류: %v", err)
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 마스터 설정 파일 읽기 오류: %v", err)
 		GlobalConfig.LoggerMaster = []LoggerMaster{}
 	} else {
 		GlobalConfig.LoggerMaster = loggerMaster
-		// log.Info("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 마스터 설정 파일 로드 성공")
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 마스터 설정 파일 로드 성공")
 	}
 
 	// LoggerList 설정 파일 로드
 	loggerList, err := ReadLoggerListConfig(loggerListFile)
 	if err != nil {
-		// log.Errorf("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 리스트 설정 파일 읽기 오류: %v", err)
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 리스트 설정 파일 읽기 오류: %v", err)
 		GlobalConfig.LoggerList = []LoggerList{}
 	} else {
 		GlobalConfig.LoggerList = loggerList
-		// log.Info("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 리스트 설정 파일 로드 성공")
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 리스트 설정 파일 로드 성공")
 	}
 }
 
@@ -185,11 +209,38 @@ func GetMACAddress() string {
 		}
 	}
 
-	// log.Debugf("[pkg/common/config/config.go] [getMACAddress()] MAC 주소를 찾을 수 없음")
+	fmt.Println("[pkg/common/config/config.go] [getMACAddress()] MAC 주소를 찾을 수 없음")
 	return "FF:FF:FF:FF:FF:FF" // 또는 적절한 대체 값
 }
 
-// ReadSystemLogConfig **************************************************************************
+// GetSiteStruct ****************************************************************************
+// 기능: 사이트 설정 정보를 반환합니다.
+// 입력: 없음
+// 출력: SiteConfig - 현재 설정된 사이트 정보
+// 비고:
+//   - GlobalConfig.Site가 nil이 아니면 해당 값을 반환합니다.
+//   - GlobalConfig.Site가 nil인 경우, 기본값으로 설정된 SiteConfig 구조체를 반환합니다.
+//     기본값은 Name: "DefaultSiteName", MqttUrl: "tcp://localhost:1883",
+//     RestApi: "http://localhost:8080", Mac: "00:00:00:00:00:00" 입니다.
+//
+// ******************************************************************************************
+func GetSiteStruct() SiteConfig {
+	configMutex.RLock()
+	defer configMutex.RUnlock()
+
+	if GlobalConfig.Site != nil {
+		return *GlobalConfig.Site
+	} else {
+		return SiteConfig{
+			Name:    "DefaultSiteName",
+			MqttUrl: "tcp://localhost:1883",
+			RestApi: "http://localhost:8080",
+			Mac:     "00:00:00:00:00:00",
+		}
+	}
+}
+
+// ReadSystemLogConfig *******************************************************************
 // ********** 기능     : 로그 설정 파일 읽기
 // ********** INPUT    : filename - 로그 설정 파일의 경로
 // ********** OUTPUT   : *LogConfig, error - 로드된 로그 설정 및 발생할 수 있는 오류
@@ -206,6 +257,30 @@ func ReadSystemLogConfig(filename string) (*SystemLogConfig, error) {
 		return nil, err
 	}
 	return &logConfig, nil
+}
+
+// ReadSiteConfig ****************************************************************************
+// 기능: 사이트 설정 파일을 읽어 사이트 구성 정보를 로드합니다.
+// 입력: filename - 사이트 설정 파일의 경로
+// 출력: *SiteConfig - 로드된 사이트 설정 정보의 포인터, error - 발생할 수 있는 오류
+// 비고:
+//   - 지정된 파일 경로에서 사이트 설정 파일을 읽습니다.
+//   - 읽은 내용을 JSON 형태로 파싱하여 SiteConfig 구조체에 매핑합니다.
+//   - 성공적으로 설정 정보를 로드하면 해당 정보의 포인터를 반환합니다.
+//   - 파일 읽기 실패나 JSON 파싱 오류가 발생하면 nil과 함께 오류 정보를 반환합니다.
+//
+// ******************************************************************************************
+func ReadSiteConfig(filename string) (*SiteConfig, error) {
+	var siteConfig SiteConfig
+	bytes, err := ioutil.ReadFile(filename)
+	if err != nil {
+		return nil, err
+	}
+	err = json.Unmarshal(bytes, &siteConfig)
+	if err != nil {
+		return nil, err
+	}
+	return &siteConfig, nil
 }
 
 // ReadDevicesConfig **************************************************************************
@@ -250,7 +325,7 @@ func ReadNetworksConfig(filename string) ([]Network, error) {
 	for _, rawNetwork := range rawNetworks {
 		networkType, ok := rawNetwork["type"].(string)
 		if !ok {
-			// log.Errorf("[pkg/common/config/config.go] [ReadNetworksConfig()] 네트워크 언마샬링 오류: %v", err)
+			fmt.Println("[pkg/common/config/config.go] [ReadNetworksConfig()] 네트워크 언마샬링 오류: %v", err)
 			continue
 		}
 
@@ -299,13 +374,16 @@ func ReadTagsConfig(filePath string) ([]Tag, error) {
 	return tags, nil
 }
 
-// GetDeviceStruct ****************************************************************************
+// GetDeviceStruct ***********************************************************************
 // ********** 기능        : 코드를 사용하여 디바이스 구조체 데이터 조회
 // ********** INPUT       : deviceCode - 조회할 디바이스의 코드
 // ********** OUTPUT      : Device, error - 디바이스 구조체 및 오류
 // ********** 비고        : 전역 설정에서 해당 코드와 일치하는 디바이스 구조체 반환
 // ***************************************************************************************
 func GetDeviceStruct(deviceCode string) (Device, error) {
+	configMutex.RLock()
+	defer configMutex.RUnlock()
+
 	for _, device := range GlobalConfig.Devices {
 		if device.Code == deviceCode {
 			return device, nil
@@ -314,13 +392,16 @@ func GetDeviceStruct(deviceCode string) (Device, error) {
 	return Device{}, fmt.Errorf("[pkg/common/config/config.go] [GetDeviceStruct()] 디바이스 코드에 해당하는 디바이스 구조체를 찾을 수 없음: %s", deviceCode)
 }
 
-// GetNetworkStruct *************************************************************************
+// GetNetworkStruct **********************************************************************
 // ********** 기능        : 코드를 사용하여 네트워크 구조체 데이터 조회
 // ********** INPUT       : networkCode - 조회할 네트워크의 코드
 // ********** OUTPUT      : Network, error - 네트워크 구조체 및 오류
 // ********** 비고        : 전역 설정에서 해당 코드와 일치하는 네트워크 구조체 반환
 // ***************************************************************************************
 func GetNetworkStruct(networkCode string) (interface{}, error) {
+	configMutex.RLock()
+	defer configMutex.RUnlock()
+
 	for _, network := range GlobalConfig.Networks {
 		// 네트워크 타입에 따라 적절한 구조체 반환
 		switch n := network.(type) {
@@ -337,13 +418,16 @@ func GetNetworkStruct(networkCode string) (interface{}, error) {
 	return nil, fmt.Errorf("[pkg/common/config/config.go] [GetNetworkStruct()] 네트워크 코드에 해당하는 네트워크 구조체를 찾을 수 없음: %s", networkCode)
 }
 
-// GetTagStruct ******************************************************************************
+// GetTagStruct **************************************************************************
 // ********** 기능        : 코드를 사용하여 태그 구조체 데이터 조회
 // ********** INPUT       : tagCode - 조회할 태그의 코드
 // ********** OUTPUT      : Tag, error - 태그 구조체 및 오류
 // ********** 비고        : 전역 설정에서 해당 코드와 일치하는 태그 구조체 반환
 // ***************************************************************************************
 func GetTagStruct(tagCode string) (Tag, error) {
+	configMutex.RLock()
+	defer configMutex.RUnlock()
+
 	for _, tag := range GlobalConfig.Tags {
 		if tag.Code == tagCode {
 			return tag, nil
@@ -357,8 +441,7 @@ func GetTagStruct(tagCode string) (Tag, error) {
 // ********** INPUT   : filename - 로거 마스터 설정 파일의 경로
 // ********** OUTPUT  : []LoggerMaster, error - 로거 마스터 설정 목록 및 발생할 수 있는 오류
 // ********** 비고    : 지정된 파일에서 로거 마스터 설정을 읽어서 []LoggerMaster로 반환합니다.
-//
-//	파일 읽기 실패 또는 JSON 언마샬링 오류 시 오류 반환
+//   - 파일 읽기 실패 또는 JSON 언마샬링 오류 시 오류 반환
 //
 // *********************************************************************************************
 func ReadLoggerMasterConfig(filename string) ([]LoggerMaster, error) {
@@ -379,10 +462,9 @@ func ReadLoggerMasterConfig(filename string) ([]LoggerMaster, error) {
 // ********** INPUT   : filename - 로거 리스트 설정 파일의 경로
 // ********** OUTPUT  : []LoggerList, error - 로거 리스트 설정 목록 및 발생할 수 있는 오류
 // ********** 비고    : 지정된 파일에서 로거 리스트 설정을 읽어서 []LoggerList로 반환합니다.
+//   - 파일 읽기 실패 또는 JSON 언마샬링 오류 시 오류 반환
 //
-//	파일 읽기 실패 또는 JSON 언마샬링 오류 시 오류 반환
-//
-// *********************************************************************************************
+// ********************************************************************************************
 func ReadLoggerListConfig(filename string) ([]LoggerList, error) {
 	var loggerList []LoggerList
 	bytes, err := ioutil.ReadFile(filename)
@@ -394,6 +476,26 @@ func ReadLoggerListConfig(filename string) ([]LoggerList, error) {
 		return nil, err
 	}
 	return loggerList, nil
+}
+
+// GetTagByCode ****************************************************************************
+// 기능: 주어진 태그 코드에 해당하는 태그 정보를 조회합니다.
+// 입력: tagCode - 조회할 태그의 고유 코드
+// 출력: Tag - 조회된 태그 정보, bool - 태그가 존재하는지 여부
+// 비고:
+//   - GlobalConfig.Tags 배열을 순회하면서 주어진 tagCode와 일치하는 태그 정보를 찾습니다.
+//   - 일치하는 태그 정보가 있으면 해당 태그 구조체와 true를 반환합니다.
+//   - 일치하는 태그 정보가 없으면 빈 태그 구조체와 false를 반환합니다.
+//     이는 태그 코드에 해당하는 태그가 존재하지 않음을 나타냅니다.
+//
+// *****************************************************************************************
+func GetTagByCode(tagCode string) (Tag, bool) {
+	for _, tag := range GlobalConfig.Tags {
+		if tag.Code == tagCode {
+			return tag, true
+		}
+	}
+	return Tag{}, false // Return an empty Tag struct and false if not found
 }
 
 // toJSON *************************************************************************************

@@ -1,5 +1,6 @@
 {
   "name": "TK_SEOUL",
+  "code": "S000001",
   "mqttUrl": "tcp://192.168.10.44:1883",
   "restApi": "",
   "mac": ""
