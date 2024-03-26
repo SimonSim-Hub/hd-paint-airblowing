@@ -39,7 +39,7 @@ func NewModbusTCPClient(network *config.ModbusTCPNetwork) error {
 		return fmt.Errorf("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] 이미 '%s' 코드를 가진 모드버스 클라이언트 핸들러가 존재합니다", network.Code)
 	}
 
-	systemLog.Infof("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] Modbus TCP 클라이언트 생성 시도: %s", network.Code)
+	systemLog.Debugf("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] Modbus TCP 클라이언트 생성 시도: %s", network.Code)
 
 	handler := modbus.NewTCPClientHandler(fmt.Sprintf("%s:%d", network.IP, network.Port))
 	handler.Timeout = time.Duration(network.Timeout) * time.Millisecond
@@ -47,7 +47,7 @@ func NewModbusTCPClient(network *config.ModbusTCPNetwork) error {
 
 	err := handler.Connect()
 	if err != nil {
-		systemLog.Errorf("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] Modbus 연결 실패: %s %v", network.Code, err)
+		systemLog.RateLimitedErrorf("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] Modbus 연결 실패: %s %v", network.Code, err)
 		return err
 	}
 
@@ -130,7 +130,7 @@ func Reconnect(networkCode string) (bool, error) {
 
 	switch network := networkStruct.(type) {
 	case *config.ModbusTCPNetwork:
-		systemLog.Infof("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus TCP 네트워크:", network)
+		systemLog.Debugf("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus TCP 네트워크:", network)
 
 		handler := modbus.NewTCPClientHandler(fmt.Sprintf("%s:%d", network.IP, network.Port))
 		handler.Timeout = time.Duration(network.Timeout) * time.Millisecond
@@ -138,7 +138,7 @@ func Reconnect(networkCode string) (bool, error) {
 
 		err := handler.Connect()
 		if err != nil {
-			systemLog.Errorf("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 실패: %s", networkCode)
+			systemLog.RateLimitedErrorf("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 실패: %s", networkCode)
 			return false, err
 		}
 
@@ -166,7 +166,7 @@ func Reconnect(networkCode string) (bool, error) {
 func CheckConnection(networkCode string) bool {
 	clientInfo, exists := ModbusClients[networkCode]
 	if !exists {
-		systemLog.Errorf("[pkg/communication/modbus/modbus.go] [CheckConnection()] 클라이언트를 찾을 수 없습니다: %s", networkCode)
+		systemLog.RateLimitedErrorf("[pkg/communication/modbus/modbus.go] [CheckConnection()] 클라이언트를 찾을 수 없습니다: %s", networkCode)
 		return false
 	}
 

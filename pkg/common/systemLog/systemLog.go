@@ -57,7 +57,7 @@ func applyLogConfig(currentConfig *config.SystemLogConfig) {
 
 	level, err := logrus.ParseLevel(currentConfig.Level)
 	if err != nil {
-		fmt.Println("[pkg/common/systemLog/systemLog.go] [applyLogConfig()] 잘못된 로그 레벨: %v", err)
+		fmt.Printf("[pkg/common/systemLog/systemLog.go] [applyLogConfig()] 잘못된 로그 레벨: %v \n", err)
 		return
 	}
 
@@ -73,7 +73,7 @@ func applyLogConfig(currentConfig *config.SystemLogConfig) {
 		Compress:   currentConfig.Compress,
 	})
 
-	fmt.Printf("[pkg/common/systemLog/systemLog.go] [applyLogConfig()] 로그 구성이 업데이트되었습니다.: Level=%s, File=%s", currentConfig.Level, logFilePath)
+	fmt.Printf("[pkg/common/systemLog/systemLog.go] [applyLogConfig()] 로그 구성이 업데이트되었습니다.: Level=%s, File=%s \n", currentConfig.Level, logFilePath)
 }
 
 // StartConfigMonitor ***************************************************************************
@@ -176,7 +176,7 @@ func RateLimitedErrorf(key, format string, args ...interface{}) {
 	lastLogTime := val.(time.Time)
 
 	// 현재 시간과 마지막 로그 시간의 차이가 5분 이상이라면 로그를 기록하고, 마지막 로그 시간을 업데이트합니다.
-	if now.Sub(lastLogTime) >= 5*time.Minute {
+	if now.Sub(lastLogTime) >= 1*time.Minute {
 		Errorf(format, args...)
 		lastLogTimeMap.Store(key, now)
 	}

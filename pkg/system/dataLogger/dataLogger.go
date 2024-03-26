@@ -111,7 +111,7 @@ func initializeLoggerConnections() {
 func handleLoggerMaster(logger config.LoggerMaster, dbConnections map[string]*sql.DB) {
 	db := dbConnections[logger.Code]
 	if db == nil {
-		systemLog.Warnf("[pkg/system/dataLogger/dataLogger.go] [handleLoggerMaster()] 로거 '%s'에 대한 데이터베이스 연결이 없습니다.", logger.Name)
+		systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [handleLoggerMaster()] 로거 '%s'에 대한 데이터베이스 연결이 없습니다.", logger.Name)
 	}
 	systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [handleLoggerMaster()] 로거 '%s' 처리를 시작합니다. 모드: %s", logger.Name, logger.Mode)
 
@@ -121,7 +121,7 @@ func handleLoggerMaster(logger config.LoggerMaster, dbConnections map[string]*sq
 	case "ValueChanged":
 		handleValueChangedLogging(db, logger)
 	default:
-		systemLog.Warnf("[pkg/system/dataLogger/dataLogger.go] [handleLoggerMaster()] 로거 '%s'의 모드 '%s'는 지원되지 않습니다.", logger.Name, logger.Mode)
+		systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [handleLoggerMaster()] 로거 '%s'의 모드 '%s'는 지원되지 않습니다.", logger.Name, logger.Mode)
 	}
 }
 
@@ -150,12 +150,12 @@ func handlePeriodicLogging(db *sql.DB, logger config.LoggerMaster) {
 							if listItem.ParentCode == logger.Code {
 								value, exists := common.GetCurrentTagValueByCode(listItem.TagCode)
 								if !exists {
-									systemLog.Warnf("[pkg/system/dataLogger/dataLogger.go] [handlePeriodicLogging()] 태그 '%s'의 값을 찾을 수 없습니다.", listItem.TagCode)
+									systemLog.Debugf("[pkg/system/dataLogger/dataLogger.go] [handlePeriodicLogging()] 태그 '%s'의 값을 찾을 수 없습니다.", listItem.TagCode)
 									continue
 								}
 								tag, found := config.GetTagByCode(listItem.TagCode)
 								if !found {
-									systemLog.Warnf("[pkg/system/dataLogger/dataLogger.go] [handlePeriodicLogging()] 태그 '%s'에 해당하는 태그 정보를 찾을 수 없습니다.", listItem.TagCode)
+									systemLog.RateLimitedErrorf("[pkg/system/dataLogger/dataLogger.go] [handlePeriodicLogging()] 태그 '%s'에 해당하는 태그 정보를 찾을 수 없습니다.", listItem.TagCode)
 									continue
 								}
 								batchData := BatchData{
@@ -180,7 +180,7 @@ func handlePeriodicLogging(db *sql.DB, logger config.LoggerMaster) {
 			}
 
 			if len(batch) >= parentLoggerCount {
-				systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [handlePeriodicLogging()] '%s' 로거에 대해 %d개의 데이터를 수집했습니다. 배치 삽입을 시작합니다.", logger.Name, len(batch))
+				systemLog.Debugf("[pkg/system/dataLogger/dataLogger.go] [handlePeriodicLogging()] '%s' 로거에 대해 %d개의 데이터를 수집했습니다. 배치 삽입을 시작합니다.", logger.Name, len(batch))
 				insertBatchData(db, logger.Table, oTime, batch, logger.Type)
 			} else {
 				systemLog.Debugf("[pkg/system/dataLogger/dataLogger.go] [handlePeriodicLogging()] '%s' 로거에 대한 데이터 수집 결과, 삽입할 데이터가 없습니다.", logger.Name)
@@ -254,7 +254,8 @@ func handleValueChangedLogging(db *sql.DB, logger config.LoggerMaster) {
 func insertBatchData(db *sql.DB, table string, oTime string, batch []BatchData, dbType string) {
 	tx, err := db.Begin()
 	if err != nil {
-		systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 트랜잭선 실패: %v", err)
+		errString := err.Error() // err을 string으로 변환
+		systemLog.RateLimitedErrorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 트랜잭선 실패: %v", errString)
 		return
 	}
 
@@ -278,6 +279,6 @@ func insertBatchData(db *sql.DB, table string, oTime string, batch []BatchData, 
 	if err := tx.Commit(); err != nil {
 		systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 트랜잭션을 커밋하지 못했습니다: %v", err)
 	} else {
-		systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 배치 데이터가 테이블에 성공적으로 삽입됨 '%s'. Batch size: %d", table, len(batch))
+		systemLog.Debugf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 배치 데이터가 테이블에 성공적으로 삽입됨 '%s'. Batch size: %d", table, len(batch))
 	}
 }

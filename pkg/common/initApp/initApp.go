@@ -30,13 +30,13 @@ func Init() {
 	fmt.Println("[pkg/common/initApp/initApp.go] [Init()] REST API 초기화 시작")
 	go configRestAPI.InitConfigRestAPI()
 
-	// 데이터 로깅 초기화
-	dataLogger.InitializeDataLogging()
-
 	// 모니터링 초기화
 	fmt.Println("[pkg/common/initApp/initApp.go] [Init()] 모니터링 초기화 시작")
 	monitoring.InitMonitoring()
 	fmt.Println("[pkg/common/initApp/initApp.go] [Init()] 모니터링 초기화 성공")
+
+	// 데이터 로깅 초기화
+	dataLogger.InitializeDataLogging()
 
 	select {}
 }

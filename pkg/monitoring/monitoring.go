@@ -81,7 +81,8 @@ func monitoringDevice(deviceCode string) {
 							for {
 								err := modbus.NewModbusTCPClient(n)
 								if err != nil {
-									systemLog.Errorf("[pkg/monitoring/monitoring.go] [monitoringDevice()] 모드버스 클라이언트 생성 실패: %v. 재시도합니다.", err)
+									errString := err.Error() // err을 string으로 변환
+									systemLog.RateLimitedErrorf("[pkg/monitoring/monitoring.go] [monitoringDevice()] 모드버스 클라이언트 생성 실패: %v. 재시도합니다.", errString)
 									time.Sleep(2 * time.Second)
 									continue
 								}
@@ -139,7 +140,7 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 					if !modbus.CheckConnection(networkCode) {
 						reconnected, err := modbus.Reconnect(networkCode)
 						if err != nil || !reconnected {
-							systemLog.Errorf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 재연결 시도 실패: %s, 오류: %v\n", networkCode, err)
+							systemLog.RateLimitedErrorf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 재연결 시도 실패: %s, 오류: %v", networkCode, err)
 							continue // 재연결 실패 시 다음 주기까지 기다립니다.
 						} else {
 							systemLog.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 재연결 성공: %s\n", networkCode)
@@ -151,7 +152,7 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 							// 순차적으로 태그 데이터 읽기
 							value, err := modbus.ReadModbusValue(readStartTime, networkCode, tag)
 							if err != nil {
-								systemLog.Errorf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 태그 데이터 읽기 실패 - 태그명: %s, 오류: %v\n", tag.Name, err)
+								systemLog.RateLimitedErrorf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 태그 데이터 읽기 실패 - 태그명: %s, 오류: %v\n", tag.Name, err)
 							} else {
 								// 데이터 처리 로직
 								for _, worker := range workerConfigs {
