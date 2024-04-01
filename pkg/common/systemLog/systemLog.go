@@ -15,6 +15,7 @@ var (
 	configMutex    sync.Mutex
 	initialized    = false  // 추가된 필드: Logger가 초기화되었는지 추적
 	lastLogTimeMap sync.Map // 로그 메시지의 마지막 기록 시간을 저장하는 map
+	lastLogLevel   logrus.Level
 )
 
 // InitSystemLog *******************************************************************************
@@ -54,7 +55,6 @@ func updateLogConfig() {
 // ********** 비고		: 로그 레벨 설정, 로그 파일 경로 설정
 // **********************************************************************************************
 func applyLogConfig(currentConfig *config.SystemLogConfig) {
-
 	level, err := logrus.ParseLevel(currentConfig.Level)
 	if err != nil {
 		fmt.Printf("[pkg/common/systemLog/systemLog.go] [applyLogConfig()] 잘못된 로그 레벨: %v \n", err)
@@ -86,9 +86,39 @@ func StartConfigMonitor(updateInterval time.Duration) {
 	ticker := time.NewTicker(updateInterval)
 	go func() {
 		for range ticker.C {
-			updateLogConfig()
+			if shouldUpdateConfig() {
+				fmt.Printf("[pkg/common/systemLog/systemLog.go] [StartConfigMonitor()] 로그 구성이 업데이트 실행. \n")
+				updateLogConfig()
+			} else {
+				fmt.Printf("[pkg/common/systemLog/systemLog.go] [StartConfigMonitor()] 로그 구성이 업데이트 무시. \n")
+			}
 		}
 	}()
+}
+
+// shouldUpdateConfig *******************************************************************************
+// ********** 기능		: 로그 설정의 업데이트 필요 여부를 판단
+// ********** INPUT		: 없음
+// ********** OUTPUT		: bool (업데이트가 필요한 경우 true, 그렇지 않은 경우 false 반환)
+// ********** 비고		: 현재 로그 레벨과 설정된 로그 레벨을 비교하여, 변경이 필요한지 판단합니다. 설정 파일에서 로그 레벨이
+//   - 변경되었을 경우에만 true를 반환하여, 로그 설정을 업데이트해야 함을 나타냅니다. 잘못된 로그 레벨 설정은
+//   - 변경을 시도하지 않으며, false를 반환합니다.
+//
+// ***************************************************************************************************
+func shouldUpdateConfig() bool {
+	currentConfig := config.GlobalConfig.SystemLog
+	level, err := logrus.ParseLevel(currentConfig.Level)
+	if err != nil {
+		fmt.Printf("[pkg/common/systemLog/systemLog.go] [shouldUpdateConfig()] 잘못된 로그 레벨: %v \n", err)
+		return false
+	}
+
+	// 현재 로그 레벨과 새로운 로그 레벨을 비교합니다.
+	if lastLogLevel != level {
+		lastLogLevel = level // 새 로그 레벨을 저장합니다.
+		return true
+	}
+	return false
 }
 
 // Infof **************************************************************************************
@@ -176,8 +206,9 @@ func RateLimitedErrorf(key, format string, args ...interface{}) {
 	lastLogTime := val.(time.Time)
 
 	// 현재 시간과 마지막 로그 시간의 차이가 5분 이상이라면 로그를 기록하고, 마지막 로그 시간을 업데이트합니다.
-	if now.Sub(lastLogTime) >= 1*time.Minute {
-		Errorf(format, args...)
+	if now.Sub(lastLogTime) >= 5*time.Minute {
+		fullMessage := fmt.Sprintf(format, args...) // format과 args를 결합
+		Errorf(fullMessage)                         // 결합된 메시지를 Errorf에 전달
 		lastLogTimeMap.Store(key, now)
 	}
 }

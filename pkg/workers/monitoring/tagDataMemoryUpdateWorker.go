@@ -2,6 +2,7 @@ package monitoring
 
 import (
 	"iotedge-master/pkg/common/config"
+	"iotedge-master/pkg/common/systemLog"
 	"sync"
 )
 
@@ -33,9 +34,11 @@ var tagChangeListeners = make(map[string][]TagChangeListener)
 // ********** 비고    : 고루틴을 사용하여 병렬로 태그 데이터 메모리 업데이트 작업을 처리합니다.
 // ************************************************************************************************
 func InitTagDataMemoryUpdateWorkers(size int) {
+	systemLog.Infof("[pkg/system/script/serverScript.go] [InitTagDataMemoryUpdateWorkers()] 메모리 업데이트 워커 초기화 시작, 워커 수: %d", size)
 	for i := 0; i < size; i++ {
 		go TagDataMemoryUpdateWorkers()
 	}
+	systemLog.Debugf("[pkg/system/script/serverScript.go] [InitTagDataMemoryUpdateWorkers()] 메모리 업데이트 워커 %d개가 성공적으로 시작되었습니다.", size)
 }
 
 // TagDataMemoryUpdateWorkers *********************************************************************
@@ -45,7 +48,9 @@ func InitTagDataMemoryUpdateWorkers(size int) {
 // ********** 비고    : TagDataMemoryUpdateQueue 채널에서 요청을 받아 처리합니다.
 // ************************************************************************************************
 func TagDataMemoryUpdateWorkers() {
+	systemLog.Debugf("[pkg/system/script/serverScript.go] [TagDataMemoryUpdateWorkers()] TagDataMemoryUpdateWorkers 워커 시작됨")
 	for request := range TagDataMemoryUpdateQueue {
+		systemLog.Debugf("[pkg/system/script/serverScript.go] [TagDataMemoryUpdateWorkers()] 태그 업데이트 요청 처리: %s", request.Tag.Code)
 		UpdateTagDataInMemory(request.Tag, request.ScaledValue)
 	}
 }
@@ -64,6 +69,8 @@ func TagDataMemoryUpdateWorkers() {
 // ***************************************************************************************************
 func UpdateTagDataInMemory(tag config.Tag, newValue interface{}) {
 	tagCode := tag.Code
+
+	systemLog.Debugf("[pkg/system/script/serverScript.go] [UpdateTagDataInMemory()] 태그 데이터 메모리 업데이트 시작: %s", tagCode)
 
 	// CurrentTags에서 기존 태그 상태를 로드합니다.
 	value, ok := CurrentTags.Load(tagCode)
@@ -94,6 +101,9 @@ func UpdateTagDataInMemory(tag config.Tag, newValue interface{}) {
 			// oldValue는 태그가 존재할 때만 의미가 있으므로, ok가 true인 경우에만 notifyTagChangeListeners를 호출합니다.
 			notifyTagChangeListeners(tagCode, oldValue, newValue)
 		}
+		systemLog.Debugf("[pkg/system/script/serverScript.go] [UpdateTagDataInMemory()] 태그 %s의 값이 업데이트됨: %v -> %v", tagCode, oldValue, newValue)
+	} else {
+		systemLog.Debugf("[pkg/system/script/serverScript.go] [UpdateTagDataInMemory()] 태그 %s의 값에 변화 없음", tagCode)
 	}
 }
 
@@ -104,6 +114,7 @@ func UpdateTagDataInMemory(tag config.Tag, newValue interface{}) {
 // ********** 비고    : 등록된 리스너는 태그의 값이 변경될 때마다 호출되어, 태그 값 변경에 대한 사용자 정의 작업을 수행할 수 있습니다.
 // ***************************************************************************************************
 func RegisterTagChangeListener(tagCode string, listener TagChangeListener) {
+	systemLog.Infof("[pkg/system/script/serverScript.go] [RegisterTagChangeListener()] 태그 %s에 대한 변경 리스너 등록", tagCode)
 	tagChangeListeners[tagCode] = append(tagChangeListeners[tagCode], listener)
 }
 
@@ -114,6 +125,7 @@ func RegisterTagChangeListener(tagCode string, listener TagChangeListener) {
 // ********** 비고    : 이 함수는 태그의 값이 실제로 변경될 때 내부적으로 호출되어, 해당 태그 코드에 등록된 모든 리스너에게 변경 사항을 전달합니다.
 // ***************************************************************************************************
 func notifyTagChangeListeners(tagCode string, oldValue, newValue interface{}) {
+	systemLog.Debugf("[pkg/system/script/serverScript.go] [notifyTagChangeListeners()] 태그 %s의 변경 사항 리스너에게 알림: %v -> %v", tagCode, oldValue, newValue)
 	if listeners, exists := tagChangeListeners[tagCode]; exists {
 		for _, listener := range listeners {
 			listener(tagCode, oldValue, newValue)

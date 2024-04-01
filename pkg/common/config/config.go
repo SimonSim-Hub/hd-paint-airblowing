@@ -21,11 +21,14 @@ type SystemLogConfig struct {
 }
 
 type SiteConfig struct {
-	Code    string `json:"code"`
-	Name    string `json:"name"`
-	MqttUrl string `json:"mqttUrl"`
-	RestApi string `json:"restApi"`
-	Mac     string `json:"mac"`
+	Name         string `json:"name"`
+	Code         string `json:"code"`
+	MqttUrl      string `json:"mqttUrl"`
+	MqttInterval int64  `json:"mqttInterval"`
+	MqttUseYN    bool   `json:"mqttUseYN"`
+	RestApi      string `json:"restApi"`
+	RestApiUseYN bool   `json:"restApiUseYN"`
+	Mac          string `json:"mac"`
 }
 
 type Device struct {
@@ -91,14 +94,26 @@ type LoggerList struct {
 	TagCode    string `json:"tagCode"`
 }
 
+type UsbSerialConfig struct {
+	Name     string `json:"name"`
+	Type     string `json:"type"`
+	Port     string `json:"port"`
+	BaudRate int    `json:"baudRate"`
+	Parity   int    `json:"parity"`
+	DataBits int    `json:"dataBits"`
+	StopBits int    `json:"stopBits"`
+	UseYN    bool   `json:"useYn"`
+}
+
 type configData struct {
-	SystemLog    *SystemLogConfig
-	Site         *SiteConfig
-	Devices      []Device
-	Networks     []Network
-	Tags         []Tag
-	LoggerMaster []LoggerMaster
-	LoggerList   []LoggerList
+	SystemLog        *SystemLogConfig
+	Site             *SiteConfig
+	Devices          []Device
+	Networks         []Network
+	Tags             []Tag
+	LoggerMaster     []LoggerMaster
+	LoggerList       []LoggerList
+	UsbSerialConfigs []UsbSerialConfig
 }
 
 var configMutex sync.RWMutex
@@ -112,7 +127,7 @@ var GlobalConfig configData
 // ********** OUTPUT	: *ConfigData, error - 설정 데이터 및 발생할 수 있는 오류
 // ********** 비고		: 설정 파일들을 읽어서 ConfigData 구조체를 생성하고 반환
 // ********************************************************************************************
-func InitGlobalConfig(systemLogFile, siteFile, devicesFile, networksFile, tagsFile, loggerMasterFile, loggerListFile string) {
+func InitGlobalConfig(systemLogFile, siteFile, devicesFile, networksFile, tagsFile, loggerMasterFile, loggerListFile, usbSerialFile string) {
 	configMutex.Lock()
 	defer configMutex.Unlock()
 
@@ -187,6 +202,15 @@ func InitGlobalConfig(systemLogFile, siteFile, devicesFile, networksFile, tagsFi
 		GlobalConfig.LoggerList = loggerList
 		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 리스트 설정 파일 로드 성공")
 	}
+
+	// USB 시리얼 설정 파일 로드
+	usbSerialConfigs, err := ReadUsbSerialConfig(usbSerialFile)
+	if err != nil {
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] USB 시리얼 설정 파일 읽기 오류:", err)
+	} else {
+		GlobalConfig.UsbSerialConfigs = usbSerialConfigs
+		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] USB 시리얼 설정 파일 로드 성공")
+	}
 }
 
 // GetMACAddress ******************************************************************************
@@ -259,17 +283,18 @@ func ReadSystemLogConfig(filename string) (*SystemLogConfig, error) {
 	return &logConfig, nil
 }
 
-// ReadSiteConfig ****************************************************************************
-// 기능: 사이트 설정 파일을 읽어 사이트 구성 정보를 로드합니다.
-// 입력: filename - 사이트 설정 파일의 경로
-// 출력: *SiteConfig - 로드된 사이트 설정 정보의 포인터, error - 발생할 수 있는 오류
-// 비고:
-//   - 지정된 파일 경로에서 사이트 설정 파일을 읽습니다.
-//   - 읽은 내용을 JSON 형태로 파싱하여 SiteConfig 구조체에 매핑합니다.
-//   - 성공적으로 설정 정보를 로드하면 해당 정보의 포인터를 반환합니다.
-//   - 파일 읽기 실패나 JSON 파싱 오류가 발생하면 nil과 함께 오류 정보를 반환합니다.
+// ReadSiteConfig **********************************************************************
+// 기능     : 사이트 설정 파일 읽기
+// 입력     : filename - 사이트 설정 파일의 경로
+// 출력     : *SiteConfig, error - 로드된 사이트 설정 및 발생할 수 있는 오류
+// 비고     :
+//  1. 지정된 파일 경로에서 사이트 설정 파일을 읽습니다.
+//  2. 읽은 내용을 JSON 형태로 파싱하여 SiteConfig 구조체에 매핑합니다.
+//  3. SiteConfig의 Mac 값이 비어있는 경우, 시스템에서 MAC 주소를 조회하여 할당합니다.
+//  4. 변경된 SiteConfig가 있다면, 이를 다시 파일에 저장합니다.
+//     파일 저장 과정에서 오류가 발생할 경우, 오류 메시지를 출력하되 함수 실행은 계속됩니다.
 //
-// ******************************************************************************************
+// ***************************************************************************************
 func ReadSiteConfig(filename string) (*SiteConfig, error) {
 	var siteConfig SiteConfig
 	bytes, err := ioutil.ReadFile(filename)
@@ -280,6 +305,27 @@ func ReadSiteConfig(filename string) (*SiteConfig, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	// SiteConfig의 Mac 값이 비어있는 경우, 시스템의 MAC 주소로 설정
+	if siteConfig.Mac == "" {
+		fmt.Println("[pkg/common/config/config.go] [ReadSiteConfig()] MAC 주소가 비어 있으므로 시스템에서 조회")
+		siteConfig.Mac = GetMACAddress()
+
+		// 변경된 SiteConfig를 다시 파일에 저장
+		updatedBytes, err := json.Marshal(siteConfig)
+		if err != nil {
+			fmt.Println("[pkg/common/config/config.go] [ReadSiteConfig()] 사이트 설정 업데이트 중 JSON 마샬링 오류:", err)
+			// 여기서는 오류가 발생해도 반환하지 않고 로깅만 합니다.
+		} else {
+			if err := ioutil.WriteFile(filename, updatedBytes, 0644); err != nil {
+				fmt.Println("[pkg/common/config/config.go] [ReadSiteConfig()] 사이트 설정 파일 업데이트 오류:", err)
+				// 여기서는 오류가 발생해도 반환하지 않고 로깅만 합니다.
+			} else {
+				fmt.Println("[pkg/common/config/config.go] [ReadSiteConfig()] 사이트 설정 파일이 업데이트되었습니다.")
+			}
+		}
+	}
+
 	return &siteConfig, nil
 }
 
@@ -476,6 +522,20 @@ func ReadLoggerListConfig(filename string) ([]LoggerList, error) {
 		return nil, err
 	}
 	return loggerList, nil
+}
+
+// ReadUsbSerialConfig 함수는 USB 시리얼 설정 파일을 읽어 UsbSerialConfig 구조체 슬라이스로 반환합니다.
+func ReadUsbSerialConfig(filename string) ([]UsbSerialConfig, error) {
+	var configs []UsbSerialConfig
+	bytes, err := ioutil.ReadFile(filename)
+	if err != nil {
+		return nil, err
+	}
+	err = json.Unmarshal(bytes, &configs)
+	if err != nil {
+		return nil, err
+	}
+	return configs, nil
 }
 
 // GetTagByCode ****************************************************************************

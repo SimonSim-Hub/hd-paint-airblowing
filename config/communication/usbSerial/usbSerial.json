@@ -1,0 +1,32 @@
+[
+    {
+      "name": "LinuxDevice",
+      "type": "COM",
+      "port": "/dev/ttyUSB0",
+      "baudRate": 9600,
+      "parity": 0,
+      "dataBits": 8,
+      "stopBits": 1,
+      "useYn" : false
+    },
+    {
+      "name": "WindowsDevice",
+      "type": "COM",
+      "port": "COM8",
+      "baudRate": 9600,
+      "parity": 0,
+      "dataBits": 8,
+      "stopBits": 1,
+      "useYn" : false
+    },
+    {
+      "name": "HIDBarcodeScanner",
+      "type": "HID",
+      "port": "USB\\VID_05E0&PID_0820&REV_0002",
+      "baudRate": 0,
+      "parity": 0,
+      "dataBits": 0,
+      "stopBits": 0,
+      "useYn" : true
+    }
+]

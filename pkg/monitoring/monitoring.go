@@ -5,7 +5,6 @@ import (
 	"iotedge-master/pkg/common/systemLog"
 	timeUtil "iotedge-master/pkg/common/util/time"
 	"iotedge-master/pkg/communication/modbus"
-	"iotedge-master/pkg/system/script"
 	"iotedge-master/pkg/workers/common"
 	"iotedge-master/pkg/workers/monitoring"
 	"sync"
@@ -25,8 +24,6 @@ var (
 // ************************************************************************************
 func InitMonitoring() {
 	systemLog.Infof("[pkg/monitoring/monitoring.go] [InitMonitoring()] 모니터링 초기화 시작")
-
-	script.SetupTagChangeListeners()
 
 	filePath := "config/worker/workers.json" // 설정 파일의 실제 경로로 대체
 	workerConfigs = common.LoadWorkerConfig(filePath)
@@ -184,7 +181,6 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 
 											request := value
 											monitoring.TagDataMemoryUpdateQueue <- monitoring.TagDataMemoryUpdateRequest(request)
-											systemLog.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 메모리 업데이트 큐로 데이터 전송: %s", tag.Name)
 										default:
 											systemLog.Warnf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 알 수 없거나 비활성화된 워커 코드: %s", worker.Code)
 										}

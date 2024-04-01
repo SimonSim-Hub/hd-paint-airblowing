@@ -70,35 +70,34 @@ func initializeLoggerConnections() {
 				Password: logger.Password,
 				DBName:   logger.Database,
 			}
-
-			db, err = postgreSQL.NewDBClient(dbConfig)
-			if err == nil {
-				// 데이터베이스 연결이 성공적으로 생성된 후, 필요한 테이블 생성
-				postgreSQL.CreateTableIfNotExists(db, logger.Table)
-				if err != nil {
-					systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] 테이블 '%s' 생성 오류: %v", logger.Table, err)
+			// 재시도 로직 추가
+			for retryCount := 0; retryCount < 5; retryCount++ {
+				db, err = postgreSQL.NewDBClient(dbConfig)
+				if err == nil {
+					systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 데이터베이스 연결 성공: %s", logger.Name)
+					postgreSQL.CreateTableIfNotExists(db, logger.Table)
+					break // 연결 성공 시 반복 중단
 				} else {
-					systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] 테이블 '%s' 성공적으로 확인/생성됨.", logger.Table)
+					systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 데이터베이스 연결 실패: %s, 재시도 중... 오류: %v", logger.Name, err)
+					time.Sleep(500 * time.Millisecond) // 500ms 대기
 				}
-			} else {
-				systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 연결 실패: %s, 오류: %v", logger.Name, err)
+			}
+			if err != nil {
+				systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 연결 최종 실패: %s, 오류: %v", logger.Name, err)
 				continue
 			}
-			systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 클라이언트 초기화 완료")
 		case "MSSQL":
+			// MSSQL 연결 로직 (예시로는 포함되지 않음)
 			systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] MSSQL 클라이언트 초기화")
 		default:
 			systemLog.Warnf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] 지원하지 않는 데이터베이스 유형: %s", logger.Type)
 		}
-		if err != nil {
-			systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] 데이터베이스 클라이언트를 초기화하지 못했습니다: %s, 오류: %v", logger.Name, err)
-			continue
+
+		if db != nil {
+			dbConnections[logger.Code] = db
+			handleLoggerMaster(logger, dbConnections)
 		}
-		dbConnections[logger.Code] = db
-
-		handleLoggerMaster(logger, dbConnections)
 	}
-
 	systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] 모든 데이터베이스 연결 초기화 완료.")
 }
 
