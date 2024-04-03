@@ -2,7 +2,11 @@ package usbSerial
 
 import (
 	"bufio"
+	"fmt"
 	"iotedge-master/pkg/common/systemLog"
+	"iotedge-master/pkg/communication/modbus"
+	"log"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -16,12 +20,12 @@ var configMutex sync.RWMutex
 
 // BarcodeData 바코드 데이터를 저장하는 구조체입니다.
 type BarcodeData struct {
-	Product  string
-	Order    string
-	Bath     string
-	Quantity string
-	Vessel   string
-	Master   string
+	T000002 string
+	T000003 string
+	T000004 string
+	T000005 string
+	T000006 string
+	T000013 string
 }
 
 // UsbSerialInit initializes connections based on the configuration.
@@ -86,20 +90,33 @@ func initCOMPort(cfg config.UsbSerialConfig) {
 				// Product는 0번째 위치에 있으며 데이터에서 마지막 문자열인 \r\n을 제거합니다.
 				product := strings.TrimSuffix(parts[0], "\r\n")
 				barcodeData := BarcodeData{
-					Product:  product,
-					Order:    parts[1],
-					Bath:     parts[2],
-					Quantity: parts[3],
-					Vessel:   parts[4],
-					Master:   parts[5], // 마지막 두 필드를 결합하여 Vessel로 저장
+					T000002: product,  // Product
+					T000003: parts[1], // Order
+					T000004: parts[2], // BatchNo
+					T000005: parts[3], // Quantity
+					T000006: parts[4], // Vessel
+					T000013: parts[5], // Master
 				}
-				// 출력
-				systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 바코드 데이터: %+v", barcodeData)
+
+				val := reflect.ValueOf(barcodeData)
+				typeOfS := val.Type()
+
+				for i := 0; i < val.NumField(); i++ {
+					field := val.Field(i)
+					fieldValueStr := fmt.Sprintf("%v", field.Interface())
+
+					err := modbus.WriteModbusValue(typeOfS.Field(i).Name, fieldValueStr)
+					if err != nil {
+						log.Fatalf("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] Modbus 값을 쓰는 중 오류가 발생했습니다.: %v", err)
+					} else {
+						log.Println("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 쓰기 작업이 성공했습니다.")
+					}
+
+					systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 바코드 데이터: %s: %v\n", typeOfS.Field(i).Name, fieldValueStr)
+				}
 			} else {
 				systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 올바르지 않은 데이터 형식입니다.: %s\n", line)
 			}
-
-			// 필요한 경우 여기서 추가적인 데이터 처리 로직을 구현할 수 있습니다.
 		}
 	}()
 }
@@ -133,8 +150,11 @@ func initHIDDevice(cfg config.UsbSerialConfig, vendorID uint16, productID uint16
 				// 읽은 데이터를 출력
 				systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [initHIDDevice()] 데이터 읽기 성공: %x\n", data[:n])
 
-				// 바코드 데이터 처리 로직 추가 위치
-				// 예: 바코드를 식별하고, 해석하는 추가 코드가 여기에 포함될 수 있습니다.
+				/*// 예제 실행
+				err := WriteModbusValue("T000002", "ExampleValue")
+				if err != nil {
+					log.Fatalf("Error writing modbus value: %v", err)
+				}*/
 			}
 		}()
 	}

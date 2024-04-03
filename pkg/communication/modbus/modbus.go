@@ -140,6 +140,63 @@ func ReadModbusValue(startTime string, networkCode string, tag config.Tag) (Valu
 	}
 }
 
+func WriteModbusValue(tagCode string, value string) error {
+	// 태그 정보 조회
+	var targetTag config.Tag
+	found := false
+	for _, tag := range config.GlobalConfig.Tags {
+		if tag.Code == tagCode {
+			targetTag = tag
+			found = true
+			break
+		}
+	}
+	if !found {
+		return fmt.Errorf("[pkg/communication/modbus/modbus.go] [WriteModbusValue()] 태그를 찾을 수 없습니다: %s", tagCode)
+	}
+
+	// 클라이언트 정보 조회
+	clientInfo, exists := ModbusClients[targetTag.ParentCode]
+	if !exists {
+		return fmt.Errorf("[pkg/communication/modbus/modbus.go] [WriteModbusValue()] 클라이언트를 찾을 수 없습니다: %s", targetTag.ParentCode)
+	}
+
+	address, err := strconv.Atoi(targetTag.Address[1:])
+	if err != nil {
+		return fmt.Errorf("[pkg/communication/modbus/modbus.go] [WriteModbusValue()] address conversion error: %v", err)
+	}
+	regType := targetTag.Address[:1]
+
+	switch regType {
+	case "3", "4": // 3: Input Registers, 4: Holding Registers
+		// 데이터 변환 로직 (예: 문자열을 Modbus 레지스터에 쓸 수 있는 바이트 배열로 변환)
+		data, convertErr := common.ConvertTagValueToBytes(value, targetTag)
+		if convertErr != nil {
+			return fmt.Errorf("[pkg/communication/modbus/modbus.go] [WriteModbusValue()] 데이터 변환 오류: %v", convertErr)
+		}
+
+		var writeErr error
+		if regType == "4" { // Holding Registers에만 쓰기 가능
+			// 오류 처리를 위해 두 번째 반환 값인 error만 사용합니다.
+			_, writeErr := clientInfo.Client.WriteMultipleRegisters(uint16(address-1), uint16(len(data)/2), data)
+			if writeErr != nil {
+				return fmt.Errorf("[pkg/communication/modbus/modbus.go] [WriteModbusValue()] 데이터 쓰기 오류: %v", writeErr)
+			}
+		} else {
+			return fmt.Errorf("[pkg/communication/modbus/modbus.go] [WriteModbusValue()] 읽기 전용 주소 타입: %s", regType)
+		}
+
+		if writeErr != nil {
+			return writeErr
+		}
+	default:
+		return fmt.Errorf("[pkg/communication/modbus/modbus.go] [WriteModbusValue()] 지원되지 않는 주소 타입: %s", regType)
+	}
+
+	systemLog.Infof("[pkg/communication/modbus/modbus.go] [WriteModbusValue()] 데이터 쓰기 완료 %s: %s", tagCode, value)
+	return nil
+}
+
 // Reconnect ************************************************************************
 // ********** 기능		: 지정된 네트워크 코드에 대한 Modbus 연결을 다시 시도합니다.
 // ********** INPUT		: networkCode string - 재연결을 시도할 네트워크의 코드
