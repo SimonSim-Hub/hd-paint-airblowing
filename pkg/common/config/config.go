@@ -66,9 +66,11 @@ type Tag struct {
 	ParentCode string  `json:"parentCode"`
 	Address    string  `json:"address"`
 	Type       string  `json:"type"`
+	Length     int16   `json:"length"`
 	Scaling    bool    `json:"scaling"`
 	Scale      float64 `json:"scale"`
 	Offset     float64 `json:"offset"`
+	ByteSwap   bool    `json:"byteSwap"`
 }
 
 type Network interface{}

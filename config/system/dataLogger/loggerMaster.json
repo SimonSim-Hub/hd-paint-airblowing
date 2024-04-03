@@ -11,20 +11,6 @@
     "database": "postgres",
     "id": "postgres",
     "password": "welcome1!",
-    "enabled": true
-  },
-  {
-    "name": "TAG_DATA_LOGGER_CHANGE",
-    "code": "LM00002",
-    "mode": "ValueChanged",
-    "interval": 0,
-    "type": "PostgreSQL",
-    "table": "iotedge_master_test_change",
-    "server": "192.168.10.44",
-    "port": "5432",
-    "database": "postgres",
-    "id": "postgres",
-    "password": "welcome1!",
-    "enabled": true
+    "enabled": false
   }
 ]

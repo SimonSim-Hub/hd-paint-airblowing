@@ -4,42 +4,10 @@
     "code": "N000001",
     "parentCode": "D000001",
     "type": "ModbusTCP",
-    "ip": "192.168.10.166",
-    "port": 502,
+    "ip": "192.168.10.20",
+    "port": 8000,
     "slaveId": 1,
     "interval": 200,
-    "timeOut": 1000
-  },
-  {
-    "name": "modbusTCP_BB_502",
-    "code": "N000002",
-    "parentCode": "D000002",
-    "type": "ModbusTCP",
-    "ip": "192.168.10.166",
-    "port": 502,
-    "slaveId": 1,
-    "interval": 200,
-    "timeOut": 1000
-  },
-  {
-    "name": "modbusTCP_CC_502",
-    "code": "N000003",
-    "parentCode": "D000003",
-    "type": "ModbusTCP",
-    "ip": "192.168.10.166",
-    "port": 502,
-    "slaveId": 1,
-    "interval": 200,
-    "timeOut": 1000
-  },
-  {
-    "name": "opcua_1",
-    "code": "N000004",
-    "parentCode": "D000004",
-    "type": "OPCUA",
-    "ip": "192.168.10.169",
-    "port": 4840,
-    "interval": 5000,
     "timeOut": 1000
   }
 ]

@@ -82,12 +82,17 @@ func UpdateTagDataInMemory(tag config.Tag, newValue interface{}) {
 	if ok {
 		current := value.(TagState) // Type assertion 필요
 		oldValue = current.Value    // oldValue에 이전 값을 저장합니다.
+
+		/*if tag.Name == "StartBtn" {
+			fmt.Printf("current: %v, oldValue: %v\n", current, oldValue)
+		}*/
+
 		if current.Value != newValue {
 			needToUpdate = true
 		}
 	}
-
 	if needToUpdate {
+
 		if ok {
 			// 이전 값을 OldTags에 저장합니다.
 			// oldValue가 아닌 value를 저장하는 것은 value가 TagState 전체를 포함하고 있기 때문입니다.

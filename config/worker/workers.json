@@ -3,13 +3,13 @@
     "name": "dbWorker",
     "code": "N000001",
     "size": 5,
-    "enabled": true
+    "enabled": false
   },
   {
     "name": "queueWorker",
     "code": "N000002",
     "size": 5,
-    "enabled": true
+    "enabled": false
   },
   {
     "name": "memoryTagWorker",

@@ -84,9 +84,22 @@ func ReadModbusValue(startTime string, networkCode string, tag config.Tag) (Valu
 
 	switch regType {
 	case "3":
-		results, err = clientInfo.Client.ReadInputRegisters(uint16(address-1), uint16(common.GetRegisterLength(tag.Type)))
+		if tag.Type == "string" {
+			// 문자열의 경우, 각 문자를 16비트 레지스터로 읽습니다.
+			numRegisters := tag.Length / 2 // 각 문자는 2바이트로 표현됩니다.
+
+			results, err = clientInfo.Client.ReadInputRegisters(uint16(address-1), uint16(numRegisters))
+		} else {
+			results, err = clientInfo.Client.ReadInputRegisters(uint16(address-1), uint16(common.GetRegisterLength(tag.Type)))
+		}
 	case "4":
-		results, err = clientInfo.Client.ReadHoldingRegisters(uint16(address-1), uint16(common.GetRegisterLength(tag.Type)))
+		if tag.Type == "string" {
+			// 문자열의 경우, 각 문자를 16비트 레지스터로 읽습니다.
+			numRegisters := tag.Length / 2 // 각 문자는 2바이트로 표현됩니다.
+			results, err = clientInfo.Client.ReadHoldingRegisters(uint16(address-1), uint16(numRegisters))
+		} else {
+			results, err = clientInfo.Client.ReadHoldingRegisters(uint16(address-1), uint16(common.GetRegisterLength(tag.Type)))
+		}
 	default:
 		return Value{}, fmt.Errorf("[pkg/communication/modbus/modbus.go] [ReadModbusValue()] unsupported address type: %s", regType)
 	}
@@ -95,20 +108,36 @@ func ReadModbusValue(startTime string, networkCode string, tag config.Tag) (Valu
 		return Value{}, err
 	}
 
-	value, convertErr := common.ConvertBytesToTagType(results, tag.Type)
-	if convertErr != nil {
-		return Value{}, convertErr
+	if tag.ByteSwap && len(results) >= 2 {
+		for i := 0; i < len(results); i += 2 {
+			results[i], results[i+1] = results[i+1], results[i]
+		}
 	}
 
-	if tag.Scaling {
-		value = common.ApplyScaling(value, tag.Scale, tag.Offset)
-	}
+	if tag.Type == "string" {
+		value := string(results)
 
-	return Value{
-		Tag:         tag,
-		ScaledValue: value,
-		Otime:       startTime,
-	}, nil
+		return Value{
+			Tag:         tag,
+			ScaledValue: value,
+			Otime:       startTime,
+		}, nil
+	} else {
+		value, convertErr := common.ConvertBytesToTagType(results, tag.Type)
+		if convertErr != nil {
+			return Value{}, convertErr
+		}
+
+		if tag.Scaling {
+			value = common.ApplyScaling(value, tag.Scale, tag.Offset)
+		}
+
+		return Value{
+			Tag:         tag,
+			ScaledValue: value,
+			Otime:       startTime,
+		}, nil
+	}
 }
 
 // Reconnect ************************************************************************

@@ -1,1 +1,1 @@
-{"name":"TK_SEOUL","code":"S000001","mqttUrl":"tcp://192.168.10.44:1883","mqttInterval":2000,"mqttUseYN":true,"restApi":"","restApiUseYN":false,"mac":"10:51:07:5e:9c:c8"}
+{"name":"TK_SEOUL","code":"S000001","mqttUrl":"tcp://192.168.10.44:1883","mqttInterval":2000,"mqttUseYN":false,"restApi":"","restApiUseYN":false,"mac":"10:51:07:5e:9c:c8"}

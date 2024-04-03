@@ -22,7 +22,7 @@ func Init() {
 
 	// 설정 파일 로드
 	fmt.Println("[pkg/common/initApp/initApp.go] [Init()] 설정 파일 로드 시작")
-	config.InitGlobalConfig("config/common/systemLog.json", "config/common/site.json", "config/monitoring/devices.json", "config/monitoring/networks.json", "config/monitoring/tags.json", "config/system/dataLogger/loggerMaster.json", "config/system/dataLogger/loggerList.json", "config/communication/usbSerial.json")
+	config.InitGlobalConfig("config/common/systemLog.json", "config/common/site.json", "config/monitoring/devices.json", "config/monitoring/networks.json", "config/monitoring/tags.json", "config/system/dataLogger/loggerMaster.json", "config/system/dataLogger/loggerList.json", "config/communication/usbSerial/usbSerial.json")
 	fmt.Println("[pkg/common/initApp/initApp.go] [Init()] 설정 파일 로드 성공")
 
 	// System Log 활성화 및 주기 검사 루틴 실행

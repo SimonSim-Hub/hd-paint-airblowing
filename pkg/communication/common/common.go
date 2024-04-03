@@ -15,49 +15,60 @@ import (
 func ConvertBytesToTagType(bytes []byte, dataType string) (interface{}, error) {
 	switch dataType {
 	case "bool":
-		return bytes[0] != 0, nil
+		if len(bytes) < 1 {
+			return false, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToBool()] 잘못된 바이트 길이")
+		}
+
+		value := int16(binary.BigEndian.Uint16(bytes))
+
+		byteValue := false
+
+		if value == 1 {
+			byteValue = true
+		}
+		return byteValue, nil
 	case "int8":
 		return int8(bytes[0]), nil
 	case "uint8":
 		return bytes[0], nil
 	case "int16":
 		if len(bytes) < 2 {
-			return 0, fmt.Errorf("잘못된 바이트 길이 %s", dataType)
+			return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
 		}
 		val := int16(binary.BigEndian.Uint16(bytes))
 		return val, nil
 	case "uint16":
 		if len(bytes) < 2 {
-			return 0, fmt.Errorf("잘못된 바이트 길이 %s", dataType)
+			return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
 		}
 		val := binary.BigEndian.Uint16(bytes)
 		return val, nil
 	case "int32":
 		if len(bytes) < 4 {
-			return 0, fmt.Errorf("잘못된 바이트 길이 %s", dataType)
+			return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
 		}
 		val := int32(binary.BigEndian.Uint32(bytes))
 		return val, nil
 	case "uint32":
 		if len(bytes) < 4 {
-			return 0, fmt.Errorf("잘못된 바이트 길이 %s", dataType)
+			return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
 		}
 		val := binary.BigEndian.Uint32(bytes)
 		return val, nil
 	case "float":
 		if len(bytes) < 4 {
-			return 0, fmt.Errorf("잘못된 바이트 길이 %s", dataType)
+			return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
 		}
 		val := math.Float32frombits(binary.BigEndian.Uint32(bytes))
 		return val, nil
 	case "double":
 		if len(bytes) < 8 {
-			return 0, fmt.Errorf("잘못된 바이트 길이 %s", dataType)
+			return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
 		}
 		val := math.Float64frombits(binary.BigEndian.Uint64(bytes))
 		return val, nil
 	default:
-		return 0, fmt.Errorf("지원되지 않는 데이터 유형: %s", dataType)
+		return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 지원되지 않는 데이터 유형: %s", dataType)
 	}
 }
 
@@ -71,7 +82,7 @@ func GetRegisterLength(tagType string) int {
 	readLength := 0
 
 	switch tagType {
-	case "INT8", "UINT8", "INT16", "UINT16", "int8", "uint8", "int16", "uint16":
+	case "INT8", "UINT8", "INT16", "UINT16", "BOOL", "int8", "uint8", "int16", "uint16", "bool":
 		readLength = 1
 	case "INT32", "UINT32", "FLOAT", "DOUBLE", "int32", "uint32", "float", "double":
 		readLength = 2

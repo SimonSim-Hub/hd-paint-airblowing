@@ -3,20 +3,5 @@
     "name": "device_AA_01",
     "code": "D000001",
     "enabled": true
-  },
-  {
-    "name": "device_BB_01",
-    "code": "D000002",
-    "enabled": false
-  },
-  {
-    "name": "device_CC_01",
-    "code": "D000003",
-    "enabled": false
-  },
-  {
-    "name": "device_02",
-    "code": "D000004",
-    "enabled": false
   }
 ]

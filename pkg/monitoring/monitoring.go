@@ -119,7 +119,7 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 	for {
 		select {
 		case <-ticker.C:
-			//startTime := time.Now() // AAA - 코드 실행 시간 측정 시작
+			// startTime := time.Now() // AAA - 코드 실행 시간 측정 시작
 
 			readStartTime := timeUtil.GetCurrentTimeAsString()
 
@@ -155,24 +155,6 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 								for _, worker := range workerConfigs {
 									if worker.Enabled {
 										switch worker.Code {
-										case "N000001":
-											/*if len(monitoring.TagDataDBInsertQueue) > 2000 {
-												systemLog.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] DB 삽입 큐 사이즈가 2000을 초과함: %d", len(monitoring.TagDataDBInsertQueue))
-												continue // 이 경우 데이터 전송을 스킵합니다.
-											}
-
-											request := value
-											monitoring.TagDataDBInsertQueue <- monitoring.TagDataDBInsertRequest(request)
-											log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] DB 삽입 큐로 데이터 전송: %s", tag.Name)*/
-										case "N000002":
-											/*if len(monitoring.TagDataSendMQTTQueue) > 2000 {
-												systemLog.LogInfoWithThrottle("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] MQTT 전송 큐 사이즈가 2000을 초과함: %d", len(monitoring.TagDataSendMQTTQueue))
-												continue // 이 경우 데이터 전송을 스킵합니다.
-											}
-
-											request := value
-											monitoring.TagDataSendMQTTQueue <- monitoring.TagDataSendMQTTRequest(request)
-											log.Debugf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] MQTT 전송 큐로 데이터 전송: %s", tag.Name)*/
 										case "N000003":
 											if len(monitoring.TagDataMemoryUpdateQueue) > 2000 {
 												systemLog.Infof("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 메모리 업데이트 큐 사이즈가 2000을 초과함: %d", len(monitoring.TagDataMemoryUpdateQueue))
@@ -203,8 +185,8 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 				networkInterval = newInterval
 			}
 
-			//executionTime := time.Since(startTime) // 실행 시간 계산
-			//fmt.Printf("===================== Code execution time from AAA to BBB: %v ms\n", executionTime.Milliseconds())
+			// executionTime := time.Since(startTime) // 실행 시간 계산
+			// fmt.Printf("===================== Code execution time from AAA to BBB: %v ms\n", executionTime.Milliseconds())
 		}
 	}
 }
