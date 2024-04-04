@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"io/ioutil"
 	"iotedge-master/pkg/common/systemLog"
-	tagDataMemory "iotedge-master/pkg/workers/monitoring"
+	"iotedge-master/pkg/communication/modbus"
 )
 
 type WorkerConfigEntry struct {
@@ -32,8 +32,8 @@ func LoadWorkerConfig(filePath string) []WorkerConfigEntry {
 }
 
 func GetCurrentTagValueByCode(tagCode string) (interface{}, bool) {
-	if value, ok := tagDataMemory.CurrentTags.Load(tagCode); ok {
-		tagState, ok := value.(tagDataMemory.TagState)
+	if value, ok := modbus.CurrentTags.Load(tagCode); ok {
+		tagState, ok := value.(modbus.TagState)
 		if !ok {
 			return nil, false
 		}
@@ -43,8 +43,8 @@ func GetCurrentTagValueByCode(tagCode string) (interface{}, bool) {
 }
 
 func GetOldTagValueByCode(tagCode string) (interface{}, bool) {
-	if value, ok := tagDataMemory.OldTags.Load(tagCode); ok {
-		tagState, ok := value.(tagDataMemory.TagState)
+	if value, ok := modbus.OldTags.Load(tagCode); ok {
+		tagState, ok := value.(modbus.TagState)
 		if !ok {
 			return nil, false
 		}

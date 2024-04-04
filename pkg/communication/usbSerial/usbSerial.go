@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"iotedge-master/pkg/common/systemLog"
 	"iotedge-master/pkg/communication/modbus"
-	"log"
 	"reflect"
 	"strconv"
 	"strings"
@@ -40,10 +39,10 @@ func UsbSerialInit() {
 				initCOMPort(cfg)
 			case "HID":
 				vendorID, productID := parseIDsFromPort(cfg.Port)
-				systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [UsbSerialInit()] HID ID 가져오기 성공 %s: %s\n", vendorID, productID)
+				systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [UsbSerialInit()] HID ID 가져오기 성공 %s: %s", vendorID, productID)
 				initHIDDevice(cfg, vendorID, productID)
 			default:
-				systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [UsbSerialInit()] 알 수 없는 인터페이스 유형 %s: %s\n", cfg.Name, cfg.Type)
+				systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [UsbSerialInit()] 알 수 없는 인터페이스 유형 %s: %s", cfg.Name, cfg.Type)
 			}
 		}
 	}
@@ -63,11 +62,11 @@ func initCOMPort(cfg config.UsbSerialConfig) {
 
 	port, err := serial.Open(cfg.Port, mode)
 	if err != nil {
-		systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 포트를 여는 동안 오류가 발생했습니다. %s: %v\n", cfg.Port, err)
+		systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 포트를 여는 동안 오류가 발생했습니다. %s: %v", cfg.Port, err)
 		return
 	}
 
-	systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 성공적으로 연결되었습니다. %s (%s) via COM\n", cfg.Name, cfg.Port)
+	systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 성공적으로 연결되었습니다. %s (%s) via COM", cfg.Name, cfg.Port)
 
 	go func() {
 		defer port.Close() // 고루틴 내에서 포트 닫기 처리
@@ -76,7 +75,7 @@ func initCOMPort(cfg config.UsbSerialConfig) {
 		for {
 			line, err := reader.ReadString('\n') // 줄 단위로 데이터 읽기
 			if err != nil {
-				systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 포트에서 데이터를 읽지 못했습니다.: %v\n", err)
+				systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 포트에서 데이터를 읽지 못했습니다.: %v", err)
 				break // 오류 발생 시 루프 종료
 			}
 
@@ -97,6 +96,7 @@ func initCOMPort(cfg config.UsbSerialConfig) {
 					T000006: parts[4], // Vessel
 					T000013: parts[5], // Master
 				}
+				fmt.Println(barcodeData)
 
 				val := reflect.ValueOf(barcodeData)
 				typeOfS := val.Type()
@@ -105,17 +105,17 @@ func initCOMPort(cfg config.UsbSerialConfig) {
 					field := val.Field(i)
 					fieldValueStr := fmt.Sprintf("%v", field.Interface())
 
-					err := modbus.WriteModbusValue(typeOfS.Field(i).Name, fieldValueStr)
+					err := modbus.WriteModbusStringValue(typeOfS.Field(i).Name, fieldValueStr)
 					if err != nil {
-						log.Fatalf("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] Modbus 값을 쓰는 중 오류가 발생했습니다.: %v", err)
+						systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] Modbus 값을 쓰는 중 오류가 발생했습니다.: %v", err)
 					} else {
-						log.Println("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 쓰기 작업이 성공했습니다.")
+						systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 쓰기 작업이 성공했습니다.")
 					}
 
-					systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 바코드 데이터: %s: %v\n", typeOfS.Field(i).Name, fieldValueStr)
+					systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 바코드 데이터: %s: %v", typeOfS.Field(i).Name, fieldValueStr)
 				}
 			} else {
-				systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 올바르지 않은 데이터 형식입니다.: %s\n", line)
+				systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [initCOMPort()] 올바르지 않은 데이터 형식입니다.: %s", line)
 			}
 		}
 	}()
@@ -131,12 +131,12 @@ func initHIDDevice(cfg config.UsbSerialConfig, vendorID uint16, productID uint16
 	for _, deviceInfo := range devices {
 		device, err := deviceInfo.Open()
 		if err != nil {
-			systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [initHIDDevice()] Failed to open device: %v\n", err)
+			systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [initHIDDevice()] Failed to open device: %v", err)
 			continue
 		}
 		defer device.Close()
 
-		systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [initHIDDevice()] Successfully connected to HID device: %s\n", cfg.Name)
+		systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [initHIDDevice()] Successfully connected to HID device: %s", cfg.Name)
 
 		// 데이터 읽기 루프 시작
 		go func() {
@@ -144,11 +144,11 @@ func initHIDDevice(cfg config.UsbSerialConfig, vendorID uint16, productID uint16
 				data := make([]byte, 100) // 데이터 패킷 크기에 맞게 조절 필요
 				n, err := device.Read(data)
 				if err != nil {
-					systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [initHIDDevice()] 데이터 읽기 실패: %v\n", err)
+					systemLog.Errorf("[pkg/communication/usbSerial/usbSerial.go] [initHIDDevice()] 데이터 읽기 실패: %v", err)
 					return // 오류 발생 시 루프 종료
 				}
 				// 읽은 데이터를 출력
-				systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [initHIDDevice()] 데이터 읽기 성공: %x\n", data[:n])
+				systemLog.Infof("[pkg/communication/usbSerial/usbSerial.go] [initHIDDevice()] 데이터 읽기 성공: %x", data[:n])
 
 				/*// 예제 실행
 				err := WriteModbusValue("T000002", "ExampleValue")

@@ -248,3 +248,23 @@ func ApplyScaling(value interface{}, scale float64, offset float64) float64 {
 		return 0
 	}
 }
+
+func SwapBytes(data []byte) ([]byte, error) {
+	// 데이터 길이 검증
+	if len(data) < 2 {
+		return nil, fmt.Errorf("데이터 길이가 너무 짧습니다. 최소 2바이트 이상 필요합니다.")
+	}
+
+	// 바이트 스왑을 위한 복사본 생성
+	swappedData := make([]byte, len(data))
+	copy(swappedData, data)
+
+	// 길이가 홀수인 경우 마지막 바이트를 제외하고 스왑
+	swapLength := len(swappedData) - len(swappedData)%2
+
+	for i := 0; i < swapLength; i += 2 {
+		swappedData[i], swappedData[i+1] = swappedData[i+1], swappedData[i]
+	}
+
+	return swappedData, nil
+}

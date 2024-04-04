@@ -6,7 +6,7 @@ import (
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 	"iotedge-master/pkg/common/config"
 	"iotedge-master/pkg/common/systemLog"
-	"iotedge-master/pkg/workers/monitoring"
+	"iotedge-master/pkg/communication/modbus"
 	"sync"
 	"time"
 )
@@ -20,62 +20,67 @@ var configMutex sync.RWMutex
 // ********** 비고    : 태그 변경 리스너를 등록하고, MQTT 클라이언트를 초기화 및 연결합니다.
 // **************************************************************************************************
 func InitServerScript() {
-	monitoring.RegisterTagChangeListener("T000001", func(tagName string, oldValue, newValue interface{}) {
+	modbus.RegisterTagChangeListener("T000001", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
 		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
 	})
 
-	monitoring.RegisterTagChangeListener("T000002", func(tagName string, oldValue, newValue interface{}) {
+	modbus.RegisterTagChangeListener("T000002", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
 		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
 	})
 
-	monitoring.RegisterTagChangeListener("T000003", func(tagName string, oldValue, newValue interface{}) {
+	modbus.RegisterTagChangeListener("T000003", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
 		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
 	})
 
-	monitoring.RegisterTagChangeListener("T000004", func(tagName string, oldValue, newValue interface{}) {
+	modbus.RegisterTagChangeListener("T000004", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
 		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
 	})
 
-	monitoring.RegisterTagChangeListener("T000005", func(tagName string, oldValue, newValue interface{}) {
+	modbus.RegisterTagChangeListener("T000005", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
 		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
 	})
 
-	monitoring.RegisterTagChangeListener("T000006", func(tagName string, oldValue, newValue interface{}) {
+	modbus.RegisterTagChangeListener("T000006", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
 		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
 	})
 
-	monitoring.RegisterTagChangeListener("T000008", func(tagName string, oldValue, newValue interface{}) {
+	modbus.RegisterTagChangeListener("T000007", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
 		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
 	})
 
-	monitoring.RegisterTagChangeListener("T000009", func(tagName string, oldValue, newValue interface{}) {
+	modbus.RegisterTagChangeListener("T000008", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
 		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
 	})
 
-	monitoring.RegisterTagChangeListener("T000010", func(tagName string, oldValue, newValue interface{}) {
+	modbus.RegisterTagChangeListener("T000009", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
 		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
 	})
 
-	monitoring.RegisterTagChangeListener("T000011", func(tagName string, oldValue, newValue interface{}) {
+	modbus.RegisterTagChangeListener("T000010", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
 		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
 	})
 
-	monitoring.RegisterTagChangeListener("T000012", func(tagName string, oldValue, newValue interface{}) {
+	modbus.RegisterTagChangeListener("T000011", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
 		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
 	})
 
-	monitoring.RegisterTagChangeListener("T000013", func(tagName string, oldValue, newValue interface{}) {
+	modbus.RegisterTagChangeListener("T000012", func(tagName string, oldValue, newValue interface{}) {
+		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
+		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
+	})
+
+	modbus.RegisterTagChangeListener("T000013", func(tagName string, oldValue, newValue interface{}) {
 		fmt.Printf("[pkg/system/script/serverScript.go] [SetupTagChangeListeners()] 리스너가 트리거됨. 태그 명: %s 이전 값: %v, 새로운 값: %v\n", tagName, oldValue, newValue) // 리스너 호출 확인 로그
 		systemLog.Debugf("[pkg/system/script/script.go] [SetupTagChangeListeners()] 태그 %s가 변경되었습니다.\n", tagName)
 	})

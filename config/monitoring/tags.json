@@ -21,7 +21,7 @@
     "Scaling": false,
     "Scale": 0,
     "offset": 0,
-    "byteSwap" : false
+    "byteSwap" : true
   },
   {
     "name": "Order",
@@ -33,7 +33,7 @@
     "Scaling": false,
     "Scale": 0,
     "offset": 0,
-    "byteSwap" : false
+    "byteSwap" : true
   },
   {
     "name": "BatchNo",
@@ -45,7 +45,7 @@
     "Scaling": false,
     "Scale": 0,
     "offset": 0,
-    "byteSwap" : false
+    "byteSwap" : true
   },
   {
     "name": "Quantity",
@@ -57,7 +57,7 @@
     "Scaling": false,
     "Scale": 0,
     "offset": 0,
-    "byteSwap" : false
+    "byteSwap" : true
   },
   {
     "name": "Vessel",
@@ -69,7 +69,7 @@
     "Scaling": false,
     "Scale": 0,
     "offset": 0,
-    "byteSwap" : false
+    "byteSwap" : true
   },
   {
     "name": "VesselName",
@@ -81,7 +81,7 @@
     "Scaling": false,
     "Scale": 0,
     "offset": 0,
-    "byteSwap" : false
+    "byteSwap" : true
   },
   {
     "name": "Worker",
@@ -93,7 +93,7 @@
     "Scaling": false,
     "Scale": 0,
     "offset": 0,
-    "byteSwap" : false
+    "byteSwap" : true
   },
   {
     "name": "MixingSpeed",
@@ -153,6 +153,6 @@
     "Scaling": false,
     "Scale": 0,
     "offset": 0,
-    "byteSwap" : false
+    "byteSwap" : true
   }
 ]
