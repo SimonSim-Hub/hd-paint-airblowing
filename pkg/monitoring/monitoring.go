@@ -163,6 +163,8 @@ func monitorModbusTCPNetwork(deviceCode string, network *config.ModbusTCPNetwork
 
 											request := value
 											monitoring.TagDataMemoryUpdateQueue <- monitoring.TagDataMemoryUpdateRequest(request)
+
+											// fmt.Printf("value ::: %v \n", value)
 										default:
 											systemLog.Warnf("[pkg/monitoring/monitoring.go] [monitorModbusTCPNetwork()] 알 수 없거나 비활성화된 워커 코드: %s", worker.Code)
 										}

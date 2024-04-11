@@ -1,4 +1,3 @@
-// postgreSQL.go
 package postgreSQL
 
 import (

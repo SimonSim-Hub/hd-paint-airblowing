@@ -139,7 +139,7 @@ func InitGlobalConfig(systemLogFile, siteFile, devicesFile, networksFile, tagsFi
 	// systemLogFile 로부터 로거 설정을 읽어와서 systemLog 패키지의 설정을 업데이트하는 부분을 추가합니다.
 	systemLogConfig, err := ReadSystemLogConfig(systemLogFile)
 	if err != nil {
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 설정 파일 읽기 오류: %v", err)
+		fmt.Printf("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 설정 파일 읽기 오류: %v \n", err)
 	} else {
 		GlobalConfig.SystemLog = systemLogConfig
 		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 설정 파일 로드 성공")
@@ -198,7 +198,7 @@ func InitGlobalConfig(systemLogFile, siteFile, devicesFile, networksFile, tagsFi
 	// LoggerList 설정 파일 로드
 	loggerList, err := ReadLoggerListConfig(loggerListFile)
 	if err != nil {
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 리스트 설정 파일 읽기 오류: %v", err)
+		fmt.Printf("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 리스트 설정 파일 읽기 오류: %v \n", err)
 		GlobalConfig.LoggerList = []LoggerList{}
 	} else {
 		GlobalConfig.LoggerList = loggerList
@@ -552,11 +552,13 @@ func ReadUsbSerialConfig(filename string) ([]UsbSerialConfig, error) {
 //
 // *****************************************************************************************
 func GetTagByCode(tagCode string) (Tag, bool) {
+	configMutex.Lock()
 	for _, tag := range GlobalConfig.Tags {
 		if tag.Code == tagCode {
 			return tag, true
 		}
 	}
+	configMutex.Unlock()
 	return Tag{}, false // Return an empty Tag struct and false if not found
 }
 

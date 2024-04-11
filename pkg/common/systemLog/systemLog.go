@@ -62,7 +62,11 @@ func applyLogConfig(currentConfig *config.SystemLogConfig) {
 	}
 
 	log.SetLevel(level)
-	currentDate := time.Now().Format("2006-01-02")
+
+	// 시스템의 로컬 시간대를 한국 시간대로 설정
+	loc, _ := time.LoadLocation("Asia/Seoul")
+	currentDate := time.Now().In(loc).Format("2006-01-02")
+
 	logFilePath := filepath.Join(currentConfig.Path, fmt.Sprintf("SYSTEM-%s.log", currentDate))
 
 	log.SetOutput(&lumberjack.Logger{
@@ -106,7 +110,10 @@ func StartConfigMonitor(updateInterval time.Duration) {
 //
 // ***************************************************************************************************
 func shouldUpdateConfig() bool {
+	configMutex.Lock()
 	currentConfig := config.GlobalConfig.SystemLog
+	configMutex.Unlock()
+
 	level, err := logrus.ParseLevel(currentConfig.Level)
 	if err != nil {
 		fmt.Printf("[pkg/common/systemLog/systemLog.go] [shouldUpdateConfig()] 잘못된 로그 레벨: %v \n", err)
@@ -186,6 +193,75 @@ func FatalF(format string, args ...interface{}) {
 	log.Fatalf(format, args...)
 }
 
+// RateLimitedInfof ****************************************************************************
+// ********** 기능       : 주어진 키에 대해 5분에 한 번만 정보 로그를 기록합니다.
+// ********** INPUT      : key string (로그 메시지를 구분하는 키),
+//   - format string, args ...interface{} (서식 문자열 및 서식에 맞는 변수들)
+//
+// ********** OUTPUT     : 없음
+// ********** 비고       : 로그 메시지의 과도한 반복을 방지하고, 중요한 정보 메시지만을 강조하기 위해 사용됩니다.
+//   - 동일한 키에 대한 로그 메시지가 5분 이내에 반복하여 발생할 경우, 첫 번째 메시지만 기록되고
+//   - 이후 메시지는 생략됩니다. 이는 로그의 과도한 증가를 방지하고 중요한 정보에 집중할 수 있게 합니다.
+//
+// ***********************************************************************************************
+func RateLimitedInfof(key, format string, args ...interface{}) {
+	now := time.Now()
+
+	// 마지막 로그 시간을 가져옵니다. 없다면 초기값(시작 시간)을 설정합니다.
+	val, _ := lastLogTimeMap.LoadOrStore(key, now)
+
+	lastLogTime := val.(time.Time)
+
+	// 현재 시간과 마지막 로그 시간의 차이가 5분 이상이라면 로그를 기록하고, 마지막 로그 시간을 업데이트합니다.
+	if now.Sub(lastLogTime) >= 1*time.Minute {
+		fullMessage := fmt.Sprintf(format, args...) // format과 args를 결합
+		Infof(fullMessage)                          // 결합된 메시지를 Infof에 전달
+		lastLogTimeMap.Store(key, now)
+	}
+}
+
+// RateLimitedDebugf ****************************************************************************
+// ********** 기능       : 주어진 키에 대해 5분에 한 번만 디버그 로그를 기록합니다.
+// ********** INPUT      : key string (로그 메시지를 구분하는 키),
+//   - format string, args ...interface{} (서식 문자열 및 서식에 맞는 변수들)
+//
+// ********** OUTPUT     : 없음
+// ********** 비고       : 로그 메시지의 과도한 반복을 방지하고, 중요한 디버그 메시지만을 강조하기 위해 사용됩니다.
+//
+// ***********************************************************************************************
+func RateLimitedDebugf(key, format string, args ...interface{}) {
+	now := time.Now()
+	val, _ := lastLogTimeMap.LoadOrStore(key, now)
+	lastLogTime := val.(time.Time)
+
+	if now.Sub(lastLogTime) >= 1*time.Minute {
+		fullMessage := fmt.Sprintf(format, args...)
+		Debugf(fullMessage) // Debugf 함수로 메시지 기록 (가정)
+		lastLogTimeMap.Store(key, now)
+	}
+}
+
+// RateLimitedWarnf ****************************************************************************
+// ********** 기능       : 주어진 키에 대해 5분에 한 번만 경고 로그를 기록합니다.
+// ********** INPUT      : key string (로그 메시지를 구분하는 키),
+//   - format string, args ...interface{} (서식 문자열 및 서식에 맞는 변수들)
+//
+// ********** OUTPUT     : 없음
+// ********** 비고       : 로그 메시지의 과도한 반복을 방지하고, 중요한 경고 메시지만을 강조하기 위해 사용됩니다.
+//
+// ***********************************************************************************************
+func RateLimitedWarnf(key, format string, args ...interface{}) {
+	now := time.Now()
+	val, _ := lastLogTimeMap.LoadOrStore(key, now)
+	lastLogTime := val.(time.Time)
+
+	if now.Sub(lastLogTime) >= 1*time.Minute {
+		fullMessage := fmt.Sprintf(format, args...)
+		Warnf(fullMessage) // Warnf 함수로 메시지 기록 (가정)
+		lastLogTimeMap.Store(key, now)
+	}
+}
+
 // RateLimitedErrorf ****************************************************************************
 // ********** 기능       : 주어진 키에 대해 5분에 한 번만 에러 로그를 기록합니다.
 // ********** INPUT      : key string (로그 메시지를 구분하는 키),
@@ -206,7 +282,7 @@ func RateLimitedErrorf(key, format string, args ...interface{}) {
 	lastLogTime := val.(time.Time)
 
 	// 현재 시간과 마지막 로그 시간의 차이가 5분 이상이라면 로그를 기록하고, 마지막 로그 시간을 업데이트합니다.
-	if now.Sub(lastLogTime) >= 5*time.Minute {
+	if now.Sub(lastLogTime) >= 1*time.Minute {
 		fullMessage := fmt.Sprintf(format, args...) // format과 args를 결합
 		Errorf(fullMessage)                         // 결합된 메시지를 Errorf에 전달
 		lastLogTimeMap.Store(key, now)

@@ -51,6 +51,8 @@ func InitializeDataLogging() {
 func initializeLoggerConnections() {
 	systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] 데이터베이스 연결을 초기화 중입니다...")
 	dbConnections := make(map[string]*sql.DB)
+
+	rwMu.RLock()
 	for _, logger := range config.GlobalConfig.LoggerMaster {
 
 		if !logger.Enabled {
@@ -98,6 +100,8 @@ func initializeLoggerConnections() {
 			handleLoggerMaster(logger, dbConnections)
 		}
 	}
+	rwMu.RUnlock()
+
 	systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] 모든 데이터베이스 연결 초기화 완료.")
 }
 
@@ -132,8 +136,6 @@ func handleLoggerMaster(logger config.LoggerMaster, dbConnections map[string]*sq
 // **********************************************************************************************
 func handlePeriodicLogging(db *sql.DB, logger config.LoggerMaster) {
 	ticker := time.NewTicker(time.Duration(logger.Interval) * time.Millisecond)
-
-	// 이부분에서 logger의 code를 parentCode로 가지고 있는 loggerList의 카운트를 조회해 배치의 사이즈를 결정
 
 	go func() {
 		for range ticker.C {
@@ -172,11 +174,14 @@ func handlePeriodicLogging(db *sql.DB, logger config.LoggerMaster) {
 			// 데이터 수집 로직 종료
 
 			parentLoggerCount := 0
+
+			rwMu.RLock()
 			for _, l := range config.GlobalConfig.LoggerList {
 				if l.ParentCode == logger.Code {
 					parentLoggerCount++
 				}
 			}
+			rwMu.RUnlock()
 
 			if len(batch) >= parentLoggerCount {
 				systemLog.Debugf("[pkg/system/dataLogger/dataLogger.go] [handlePeriodicLogging()] '%s' 로거에 대해 %d개의 데이터를 수집했습니다. 배치 삽입을 시작합니다.", logger.Name, len(batch))

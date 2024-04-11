@@ -1,6 +1,9 @@
 package convert
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // IntToByte **********************************************************************************
 // ********** 기능		: 정수 값을 바이트로 변환
@@ -39,5 +42,25 @@ func StringToAsciiWord(value string, length int16) ([]byte, error) {
 
 	return byteValue, nil
 
-	return byteValue, nil
+}
+
+// CleanString ********************************************************************************
+// ********** 기능    : 입력된 문자열에서 공백, 널 문자, START OF TEXT 문자, 백슬래시를 제거합니다.
+// ********** INPUT   : input string - 처리할 원본 문자열
+// ********** OUTPUT  : string - 처리된 문자열
+// ********** 비고    : 이 함수는 특정 문자를 제거하여 클린한 문자열을 반환합니다. 실제 사용 시
+//   - 이스케이프 문자 처리에 유의해야 합니다. 문자열 처리 요구에 따라
+//   - 제거 대상 문자를 추가하거나 제외할 수 있습니다.
+//
+// ********************************************************************************************
+func CleanString(input string) string {
+	// 공백 제거
+	cleaned := strings.TrimSpace(input)
+	// 널 문자 제거
+	cleaned = strings.ReplaceAll(cleaned, "\u0000", "")
+	// START OF TEXT 문자 제거
+	cleaned = strings.ReplaceAll(cleaned, "\u0002", "")
+	// 백슬래시 제거 (실제 사용 시 이스케이프 문자 처리에 유의)
+	cleaned = strings.ReplaceAll(cleaned, "\\", "")
+	return cleaned
 }
