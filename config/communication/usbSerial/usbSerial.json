@@ -7,6 +7,6 @@
       "parity": 0,
       "dataBits": 0,
       "stopBits": 0,
-      "useYn" : true
+      "useYn" : false
     }
 ]

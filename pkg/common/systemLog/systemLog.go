@@ -91,10 +91,10 @@ func StartConfigMonitor(updateInterval time.Duration) {
 	go func() {
 		for range ticker.C {
 			if shouldUpdateConfig() {
-				fmt.Printf("[pkg/common/systemLog/systemLog.go] [StartConfigMonitor()] 로그 구성이 업데이트 실행. \n")
+				fmt.Println("[pkg/common/systemLog/systemLog.go] [StartConfigMonitor()] 로그 구성이 업데이트 실행.")
 				updateLogConfig()
 			} else {
-				fmt.Printf("[pkg/common/systemLog/systemLog.go] [StartConfigMonitor()] 로그 구성이 업데이트 무시. \n")
+				fmt.Println("[pkg/common/systemLog/systemLog.go] [StartConfigMonitor()] 로그 구성이 업데이트 무시.")
 			}
 		}
 	}()

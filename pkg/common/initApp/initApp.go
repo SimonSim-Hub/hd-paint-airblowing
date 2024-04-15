@@ -3,6 +3,7 @@ package initApp
 import (
 	"fmt"
 	"iotedge-master/pkg/common/config"
+	"iotedge-master/pkg/common/serverInterface"
 	"iotedge-master/pkg/common/systemLog"
 	"iotedge-master/pkg/communication/restAPI/configRestAPI"
 	"iotedge-master/pkg/communication/usbSerial"
@@ -54,6 +55,10 @@ func Init() {
 		dataLogger.InitializeDataLogging()
 		fmt.Println("[pkg/common/initApp/initApp.go] [Init()] 데이터 로깅 초기화 시작")
 
+		fmt.Println("[pkg/common/initApp/initApp.go] [Init()] 사이트 정보 인터페이스 초기화 시작")
+		serverInterface.ServerConfigurationInterface()
+		fmt.Println("[pkg/common/initApp/initApp.go] [Init()] 사이트 정보 인터페이스 초기화 종료")
+
 		fmt.Println("[pkg/common/initApp/initApp.go] [Init()] 서버 스크립트 초기화 시작")
 		script.InitServerScript()
 		fmt.Println("[pkg/common/initApp/initApp.go] [Init()] 서버 스크립트 초기화 성공")
@@ -61,6 +66,7 @@ func Init() {
 		fmt.Println("[pkg/common/initApp/initApp.go] [Init()] Usb Serial 초기화 시작")
 		usbSerial.UsbSerialInit()
 		fmt.Println("[pkg/common/initApp/initApp.go] [Init()] Usb Serial 초기화 성공")
+
 	}()
 
 	// WaitGroup의 카운터가 0이 될 때까지 기다립니다. 즉, 위의 모든 초기화 작업이 완료될 때까지 대기합니다.

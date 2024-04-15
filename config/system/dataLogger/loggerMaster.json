@@ -5,12 +5,12 @@
     "mode": "Periodic",
     "interval": 2000,
     "type": "PostgreSQL",
-    "table": "iotedge_master_test_interval",
+    "table": "iotedge_master_test_atotech",
     "server": "192.168.10.44",
     "port": "5432",
     "database": "postgres",
     "id": "postgres",
     "password": "welcome1!",
-    "enabled": false
+    "enabled": true
   }
 ]
