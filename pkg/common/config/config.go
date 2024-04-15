@@ -85,6 +85,7 @@ type LoggerMaster struct {
 	Server   string `json:"server"`
 	Port     string `json:"port"`
 	Database string `json:"database"`
+	SSLMode  string `json:"sslMode"`
 	ID       string `json:"id"`
 	Password string `json:"password"`
 	Enabled  bool   `json:"enabled"`
@@ -553,13 +554,13 @@ func ReadUsbSerialConfig(filename string) ([]UsbSerialConfig, error) {
 // *****************************************************************************************
 func GetTagByCode(tagCode string) (Tag, bool) {
 	configMutex.Lock()
+	defer configMutex.Unlock() // 이 방식으로 함수 종료 시 뮤텍스를 항상 해제
 	for _, tag := range GlobalConfig.Tags {
 		if tag.Code == tagCode {
 			return tag, true
 		}
 	}
-	configMutex.Unlock()
-	return Tag{}, false // Return an empty Tag struct and false if not found
+	return Tag{}, false // 태그를 찾지 못한 경우 여기서 함수가 종료되고, defer에 의해 뮤텍스 해제
 }
 
 // toJSON *************************************************************************************

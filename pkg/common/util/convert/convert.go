@@ -45,10 +45,10 @@ func StringToAsciiWord(value string, length int16) ([]byte, error) {
 }
 
 // CleanString ********************************************************************************
-// ********** 기능    : 입력된 문자열에서 공백, 널 문자, START OF TEXT 문자, 백슬래시를 제거합니다.
+// ********** 기능     : 입력된 문자열에서 공백, 널 문자, START OF TEXT 문자, 백슬래시를 제거합니다.
 // ********** INPUT   : input string - 처리할 원본 문자열
 // ********** OUTPUT  : string - 처리된 문자열
-// ********** 비고    : 이 함수는 특정 문자를 제거하여 클린한 문자열을 반환합니다. 실제 사용 시
+// ********** 비고     : 이 함수는 특정 문자를 제거하여 클린한 문자열을 반환합니다. 실제 사용 시
 //   - 이스케이프 문자 처리에 유의해야 합니다. 문자열 처리 요구에 따라
 //   - 제거 대상 문자를 추가하거나 제외할 수 있습니다.
 //
@@ -61,6 +61,18 @@ func CleanString(input string) string {
 	// START OF TEXT 문자 제거
 	cleaned = strings.ReplaceAll(cleaned, "\u0002", "")
 	// 백슬래시 제거 (실제 사용 시 이스케이프 문자 처리에 유의)
+	cleaned = strings.ReplaceAll(cleaned, "\\", "")
+	return cleaned
+}
+
+func CleanInterface(input interface{}) string {
+	// 입력값을 string으로 강제 변환
+	str := fmt.Sprintf("%v", input)
+
+	// 문자열 정제 로직
+	cleaned := strings.TrimSpace(str)
+	cleaned = strings.ReplaceAll(cleaned, "\u0000", "")
+	cleaned = strings.ReplaceAll(cleaned, "\u0002", "")
 	cleaned = strings.ReplaceAll(cleaned, "\\", "")
 	return cleaned
 }

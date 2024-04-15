@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"iotedge-master/pkg/common/config"
 	"iotedge-master/pkg/common/systemLog"
+	"iotedge-master/pkg/common/util/convert"
 	timeUtil "iotedge-master/pkg/common/util/time"
 	"iotedge-master/pkg/database/postgreSQL"
 	"iotedge-master/pkg/workers/common"
@@ -54,7 +55,6 @@ func initializeLoggerConnections() {
 
 	rwMu.RLock()
 	for _, logger := range config.GlobalConfig.LoggerMaster {
-
 		if !logger.Enabled {
 			systemLog.Debugf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] 로거 '%s'가 비활성화되었습니다. 건너뜁니다.", logger.Name)
 			continue
@@ -71,13 +71,24 @@ func initializeLoggerConnections() {
 				User:     logger.ID,
 				Password: logger.Password,
 				DBName:   logger.Database,
+				SSLMode:  logger.SSLMode,
 			}
+			tableName := logger.Table // 테이블 이름 설정
+			queryString := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS public.%s
+            (
+                otime timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+                site_code character varying COLLATE pg_catalog."default",
+                site_name character varying COLLATE pg_catalog."default",
+                mac character varying COLLATE pg_catalog."default",
+                code character varying COLLATE pg_catalog."default",
+                name character varying COLLATE pg_catalog."default",
+                value character varying COLLATE pg_catalog."default"
+            );`, tableName)
 			// 재시도 로직 추가
 			for retryCount := 0; retryCount < 5; retryCount++ {
-				db, err = postgreSQL.NewDBClient(dbConfig)
+				db, err = postgreSQL.CreateTable(dbConfig, tableName, queryString)
 				if err == nil {
 					systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 데이터베이스 연결 성공: %s", logger.Name)
-					postgreSQL.CreateTableIfNotExists(db, logger.Table)
 					break // 연결 성공 시 반복 중단
 				} else {
 					systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 데이터베이스 연결 실패: %s, 재시도 중... 오류: %v", logger.Name, err)
@@ -154,11 +165,13 @@ func handlePeriodicLogging(db *sql.DB, logger config.LoggerMaster) {
 									systemLog.Debugf("[pkg/system/dataLogger/dataLogger.go] [handlePeriodicLogging()] 태그 '%s'의 값을 찾을 수 없습니다.", listItem.TagCode)
 									continue
 								}
+
 								tag, found := config.GetTagByCode(listItem.TagCode)
 								if !found {
 									systemLog.RateLimitedErrorf("[pkg/system/dataLogger/dataLogger.go] [handlePeriodicLogging()] 태그 '%s'에 해당하는 태그 정보를 찾을 수 없습니다.", listItem.TagCode)
 									continue
 								}
+
 								batchData := BatchData{
 									TagCode: listItem.TagCode,
 									TagName: tag.Name,
@@ -170,12 +183,9 @@ func handlePeriodicLogging(db *sql.DB, logger config.LoggerMaster) {
 					}
 				}
 			}
-			rwMu.RUnlock()
-			// 데이터 수집 로직 종료
 
 			parentLoggerCount := 0
 
-			rwMu.RLock()
 			for _, l := range config.GlobalConfig.LoggerList {
 				if l.ParentCode == logger.Code {
 					parentLoggerCount++
@@ -256,33 +266,42 @@ func handleValueChangedLogging(db *sql.DB, logger config.LoggerMaster) {
 // 비고     : 삽입 실패 시 트랜잭션을 롤백합니다. 성공적으로 데이터를 삽입하면 해당 정보를 로깅합니다.
 // **********************************************************************************************
 func insertBatchData(db *sql.DB, table string, oTime string, batch []BatchData, dbType string) {
-	tx, err := db.Begin()
-	if err != nil {
-		errString := err.Error() // err을 string으로 변환
-		systemLog.RateLimitedErrorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 트랜잭선 실패: %v", errString)
-		return
-	}
-
-	stmt, err := tx.Prepare(fmt.Sprintf("INSERT INTO %s (otime, site_code, site_name, mac, code, name, value) VALUES ($1, $2, $3, $4, $5, $6, $7)", table))
-	if err != nil {
-		systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] SQL 문법 오류: %v", err)
-		tx.Rollback()
-		return
-	}
-	defer stmt.Close()
-
-	for _, data := range batch {
-		_, err := stmt.Exec(oTime, siteCode, siteName, macAddress, data.TagCode, data.TagName, data.Value)
+	switch dbType {
+	case "PostgreSQL":
+		tx, err := db.Begin()
 		if err != nil {
-			systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 배치 저장을 실행하지 못했습니다: %v", err)
+			errString := err.Error() // err을 string으로 변환
+			systemLog.RateLimitedErrorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 트랜잭선 실패: %v", errString)
+			return
+		}
+
+		stmt, err := tx.Prepare(fmt.Sprintf("INSERT INTO %s (otime, site_code, site_name, mac, code, name, value) VALUES ($1, $2, $3, $4, $5, $6, $7)", table))
+		if err != nil {
+			systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] SQL 문법 오류: %v", err)
 			tx.Rollback()
 			return
 		}
+		defer stmt.Close()
+
+		for _, data := range batch {
+			// fmt.Printf("OTIME : %s    TAG_NAME : %s    VALUE : %s\n", oTime, data.TagName, convert.CleanInterface(data.Value))
+			_, err := stmt.Exec(oTime, siteCode, siteName, macAddress, data.TagCode, data.TagName, convert.CleanInterface(data.Value))
+			if err != nil {
+				systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 배치 저장을 실행하지 못했습니다: %v", err)
+				tx.Rollback()
+				return
+			}
+		}
+
+		if err := tx.Commit(); err != nil {
+			systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 트랜잭션을 커밋하지 못했습니다: %v", err)
+		} else {
+			systemLog.Debugf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 배치 데이터가 테이블에 성공적으로 삽입됨 '%s'. Batch size: %d", table, len(batch))
+		}
+	case "MSSQL":
+		// MSSQL 연결 로직 (예시로는 포함되지 않음)
+	default:
+		systemLog.Warnf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 지원하지 않는 데이터베이스 유형: %s", dbType)
 	}
 
-	if err := tx.Commit(); err != nil {
-		systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 트랜잭션을 커밋하지 못했습니다: %v", err)
-	} else {
-		systemLog.Debugf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 배치 데이터가 테이블에 성공적으로 삽입됨 '%s'. Batch size: %d", table, len(batch))
-	}
 }

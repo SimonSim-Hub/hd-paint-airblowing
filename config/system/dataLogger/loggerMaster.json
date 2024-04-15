@@ -1,14 +1,15 @@
 [
   {
-    "name": "TAG_DATA_LOGGER_INTERVAL",
+    "name": "TAG_DATA_LOGGER_CHANGE",
     "code": "LM00001",
-    "mode": "Periodic",
-    "interval": 2000,
+    "mode": "ValueChanged",
+    "interval": 1000,
     "type": "PostgreSQL",
-    "table": "iotedge_master_test_atotech",
-    "server": "192.168.10.44",
+    "table": "iotedge_master_test_changed",
+    "server": "127.0.0.1",
     "port": "5432",
     "database": "postgres",
+    "sslMode": "disable",
     "id": "postgres",
     "password": "welcome1!",
     "enabled": true

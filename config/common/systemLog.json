@@ -1,5 +1,5 @@
 {
-  "level": "info",
+  "level": "debug",
   "path": "logs",
   "maxSize": 10,
   "maxBackups": 10,
