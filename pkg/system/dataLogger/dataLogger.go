@@ -53,28 +53,27 @@ func initializeLoggerConnections() {
 	systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] 데이터베이스 연결을 초기화 중입니다...")
 	dbConnections := make(map[string]*sql.DB)
 
-	rwMu.RLock()
 	for _, logger := range config.GlobalConfig.LoggerMaster {
+		rwMu.RLock() // 각 로거 설정 읽기 직전에만 잠금
 		if !logger.Enabled {
 			systemLog.Debugf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] 로거 '%s'가 비활성화되었습니다. 건너뜁니다.", logger.Name)
+			rwMu.RUnlock()
 			continue
 		}
+		rwMu.RUnlock()
 
 		var db *sql.DB
 		var err error
-
-		switch logger.Type {
-		case "PostgreSQL":
-			dbConfig := postgreSQL.DBConfig{
-				Host:     logger.Server,
-				Port:     logger.Port,
-				User:     logger.ID,
-				Password: logger.Password,
-				DBName:   logger.Database,
-				SSLMode:  logger.SSLMode,
-			}
-			tableName := logger.Table // 테이블 이름 설정
-			queryString := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS public.%s
+		dbConfig := postgreSQL.DBConfig{
+			Host:     logger.Server,
+			Port:     logger.Port,
+			User:     logger.ID,
+			Password: logger.Password,
+			DBName:   logger.Database,
+			SSLMode:  logger.SSLMode,
+		}
+		tableName := logger.Table
+		queryString := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS public.%s
             (
                 otime timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
                 site_code character varying COLLATE pg_catalog."default",
@@ -84,26 +83,17 @@ func initializeLoggerConnections() {
                 name character varying COLLATE pg_catalog."default",
                 value character varying COLLATE pg_catalog."default"
             );`, tableName)
-			// 재시도 로직 추가
-			for retryCount := 0; retryCount < 5; retryCount++ {
-				db, err = postgreSQL.CreateTable(dbConfig, tableName, queryString)
-				if err == nil {
-					systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 데이터베이스 연결 성공: %s", logger.Name)
-					break // 연결 성공 시 반복 중단
-				} else {
-					systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 데이터베이스 연결 실패: %s, 재시도 중... 오류: %v", logger.Name, err)
-					time.Sleep(500 * time.Millisecond) // 500ms 대기
-				}
+
+		// 무한 재시도 로직
+		for {
+			db, err = postgreSQL.CreateTable(dbConfig, tableName, queryString)
+			if err == nil {
+				systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 데이터베이스 연결 성공: %s", logger.Name)
+				break // 연결 성공 시 무한 루프 탈출
 			}
-			if err != nil {
-				systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 연결 최종 실패: %s, 오류: %v", logger.Name, err)
-				continue
-			}
-		case "MSSQL":
-			// MSSQL 연결 로직 (예시로는 포함되지 않음)
-			systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] MSSQL 클라이언트 초기화")
-		default:
-			systemLog.Warnf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] 지원하지 않는 데이터베이스 유형: %s", logger.Type)
+			systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 데이터베이스 연결 실패: %s, 재시도 중... 오류: %v", logger.Name, err)
+			// fmt.Println("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] PostgreSQL 데이터베이스 연결 실패")
+			time.Sleep(30 * time.Second) // 30초 대기 후 재시도
 		}
 
 		if db != nil {
@@ -111,7 +101,6 @@ func initializeLoggerConnections() {
 			handleLoggerMaster(logger, dbConnections)
 		}
 	}
-	rwMu.RUnlock()
 
 	systemLog.Infof("[pkg/system/dataLogger/dataLogger.go] [initializeLoggerConnections()] 모든 데이터베이스 연결 초기화 완료.")
 }

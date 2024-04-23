@@ -23,18 +23,27 @@ var (
 //   - 연결 실패 시 CheckAndReconnectMQTTClient 함수를 비동기적으로 호출합니다.
 //
 // *******************************************************************************************************
-func ConnectMQTT(brokerURL string, clientID string) (mqtt.Client, error) {
-	opts := mqtt.NewClientOptions().AddBroker(brokerURL).SetClientID(clientID).SetCleanSession(true)
+func ConnectMQTT(brokerURL string, clientID string, useAuth bool, username string, password string) (mqtt.Client, error) {
+	opts := mqtt.NewClientOptions().
+		AddBroker(brokerURL).
+		SetClientID(clientID).
+		SetCleanSession(true)
 
-	client := mqtt.NewClient(opts)
-	if token := client.Connect(); token.Wait() && token.Error() != nil {
-		fmt.Printf("[pkg/communication/mqtt/common/common.go] [ConnectMQTT()] MQTT 브로커에 대한 초기 연결 실패: %v. Attempting to reconnect...\n", token.Error())
-		go CheckAndReconnectMQTTClient(client) // 비동기적으로 재연결 시도
-		return client, nil                     // 연결이 비동기적으로 이루어지므로, 여기서는 클라이언트 인스턴스를 반환
-	} else {
-		systemLog.Infof("[pkg/communication/mqtt/common/common.go] [ConnectMQTT()] 재연결 성공")
+	// 인증 정보 사용 여부에 따라 인증 설정
+	if useAuth {
+		opts.SetUsername(username)
+		opts.SetPassword(password)
 	}
 
+	client := mqtt.NewClient(opts)
+
+	if token := client.Connect(); token.Wait() && token.Error() != nil {
+		systemLog.RateLimitedWarnf("[pkg/communication/mqtt/common/common.go] [ConnectMQTT()] MQTT 브로커에 대한 초기 연결 실패.%s", "")
+		fmt.Println("[pkg/communication/mqtt/common/common.go] [ConnectMQTT()] MQTT 브로커에 대한 초기 연결 실패")
+		return nil, fmt.Errorf("[pkg/communication/mqtt/common/common.go] [ConnectMQTT()] MQTT 브로커에 대한 초기 연결 실패: %v", token.Error())
+	}
+
+	systemLog.RateLimitedInfof("[pkg/communication/mqtt/common/common.go] [ConnectMQTT()] MQTT 브로커에 성공적으로 연결되었습니다.%s", "")
 	fmt.Println("[pkg/communication/mqtt/common/common.go] [ConnectMQTT()] MQTT 브로커에 성공적으로 연결되었습니다.")
 	return client, nil
 }

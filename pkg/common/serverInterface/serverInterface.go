@@ -29,7 +29,7 @@ func ServerConfigurationInterface() {
 	configMutex.RUnlock()
 
 	if mqttUseYN {
-		client, err := common.ConnectMQTT(mqttUrl, siteName)
+		client, err := common.ConnectMQTT(mqttUrl, siteName, false, "", "")
 		if err != nil {
 			systemLog.Errorf("[pkg/common/serverInterface/serverInterface.go] [ServerConfigurationInterface()] MQTT 연결 초기화 중 에러: %v", err)
 			return
