@@ -15,19 +15,19 @@ type WorkerConfigEntry struct {
 }
 
 func LoadWorkerConfig(filePath string) []WorkerConfigEntry {
-	systemLog.Infof("[pkg/workers/common/common.go] [LoadWorkerConfig()] Worker 설정 시작")
+	systemLog.Infof("[pkg/workers/common/simon_mqtt.go] [LoadWorkerConfig()] Worker 설정 시작")
 	var config []WorkerConfigEntry
 	bytes, err := ioutil.ReadFile(filePath)
 	if err != nil {
-		systemLog.Errorf("[pkg/workers/common/common.go] [LoadWorkerConfig()] 워커 설정파일 읽기 오류: %v", err)
+		systemLog.Errorf("[pkg/workers/common/simon_mqtt.go] [LoadWorkerConfig()] 워커 설정파일 읽기 오류: %v", err)
 		return nil
 	}
 	err = json.Unmarshal(bytes, &config)
 	if err != nil {
-		systemLog.Errorf("[pkg/workers/common/common.go] [LoadWorkerConfig()] 워커 설정파일 Unmarshal 오류: %v", err)
+		systemLog.Errorf("[pkg/workers/common/simon_mqtt.go] [LoadWorkerConfig()] 워커 설정파일 Unmarshal 오류: %v", err)
 		return nil
 	}
-	systemLog.Infof("[pkg/workers/common/common.go] [LoadWorkerConfig()] 워커 설정 파일 로드 성공")
+	systemLog.Infof("[pkg/workers/common/simon_mqtt.go] [LoadWorkerConfig()] 워커 설정 파일 로드 성공")
 	return config
 }
 

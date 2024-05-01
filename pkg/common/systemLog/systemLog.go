@@ -1,290 +1,205 @@
 package systemLog
 
 import (
+	"encoding/json"
 	"fmt"
-	"github.com/sirupsen/logrus"
-	"gopkg.in/natefinch/lumberjack.v2"
-	"iotedge-master/pkg/common/config"
+	"io/ioutil"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"sync"
 	"time"
+
+	"github.com/sirupsen/logrus"
+	"gopkg.in/natefinch/lumberjack.v2"
 )
 
 var (
-	log            *logrus.Logger
-	configMutex    sync.Mutex
-	initialized    = false  // 추가된 필드: Logger가 초기화되었는지 추적
-	lastLogTimeMap sync.Map // 로그 메시지의 마지막 기록 시간을 저장하는 map
-	lastLogLevel   logrus.Level
+	log         *logrus.Logger
+	configMutex sync.Mutex
+	initialized = false
+	logQueue    chan *logrus.Entry
 )
 
-// InitSystemLog *******************************************************************************
-// ********** 기능		: 시스템 로그를 초기화
-// ********** INPUT		: 없음
-// ********** OUTPUT		: 없음
-// ********** 비고		: 로거 생성, 로그 설정 업데이트, 설정 모니터링 시작
-// **********************************************************************************************
+type SystemLogConfig struct {
+	Level            string `json:"level"`
+	Path             string `json:"path"`
+	Location         string `json:"Location"`
+	MaxSize          int    `json:"maxSize"`
+	MaxBackups       int    `json:"maxBackups"`
+	MaxAge           int    `json:"maxAge"`
+	Compress         bool   `json:"compress"`
+	ThrottleDuration int    `json:"throttleDuration"`
+}
+
+type customFormatter struct{}
+
+func (f *customFormatter) Format(entry *logrus.Entry) ([]byte, error) {
+	timestamp := entry.Time.Format("2006-01-02 15:04:05")
+	milliseconds := entry.Time.Nanosecond() / 1e6
+
+	msg := fmt.Sprintf("[%s %03d] [%s] [%s:%d] [%s()] %s\n",
+		timestamp, milliseconds, entry.Level.String(), entry.Data["file"], entry.Data["line"], entry.Data["function"], entry.Message)
+	return []byte(msg), nil
+}
+
 func InitSystemLog() {
 	if log == nil {
 		log = logrus.New()
+		log.Formatter = new(customFormatter)
+		log.ReportCaller = false
+
+		updateLogConfig()
+		StartConfigMonitor(10 * time.Second)
+		logQueue = make(chan *logrus.Entry, 1000)
+		go processLogQueue()
+		initialized = true
 	}
-	updateLogConfig()
-	StartConfigMonitor(1 * time.Minute)
-	initialized = true
 }
 
-// updateLogConfig ******************************************************************************
-// ********** 기능		: 로그 설정을 업데이트
-// ********** INPUT		: 없음
-// ********** OUTPUT		: 없음
-// ********** 비고		: 현재 설정을 사용하여 로그 설정을 적용
-// **********************************************************************************************
+func processLogQueue() {
+	formatter := log.Formatter
+	for entry := range logQueue {
+		serialized, err := formatter.Format(entry)
+		if err != nil {
+			Fmt("로그 항목의 형식을 지정하지 못했습니다.: %v\n", err)
+			continue
+		}
+
+		if _, err := log.Out.Write(serialized); err != nil {
+			Fmt("로그 항목을 쓰지 못했습니다.: %v\n", err)
+		}
+	}
+}
+
 func updateLogConfig() {
 	configMutex.Lock()
 	defer configMutex.Unlock()
 
-	currentConfig := config.GlobalConfig.SystemLog
+	cfg, err := loadLogConfig()
+	if err != nil {
+		Fmt("로그 설정 로드 오류: %v\n", err)
+		return
+	}
 
-	applyLogConfig(currentConfig)
+	applyLogConfig(cfg)
 }
 
-// applyLogConfig *******************************************************************************
-// ********** 기능		: 로그 설정을 적용
-// ********** INPUT		: *config.SystemLogConfig (현재 로그 설정)
-// ********** OUTPUT		: 없음
-// ********** 비고		: 로그 레벨 설정, 로그 파일 경로 설정
-// **********************************************************************************************
-func applyLogConfig(currentConfig *config.SystemLogConfig) {
-	level, err := logrus.ParseLevel(currentConfig.Level)
+func applyLogConfig(cfg *SystemLogConfig) {
+	level, err := logrus.ParseLevel(cfg.Level)
 	if err != nil {
-		fmt.Printf("[pkg/common/systemLog/systemLog.go] [applyLogConfig()] 잘못된 로그 레벨: %v \n", err)
+		Fmt("잘못된 로그 레벨: %v\n", err)
 		return
 	}
 
 	log.SetLevel(level)
 
-	// 시스템의 로컬 시간대를 한국 시간대로 설정
-	loc, _ := time.LoadLocation("Asia/Seoul")
-	currentDate := time.Now().In(loc).Format("2006-01-02")
+	loc, err := time.LoadLocation(cfg.Location)
+	if err != nil {
+		Fmt("시간대 로드 실패: %v\n", err)
+		return
+	}
 
-	logFilePath := filepath.Join(currentConfig.Path, fmt.Sprintf("SYSTEM-%s.log", currentDate))
+	currentDate := time.Now().In(loc).Format("2006-01-02")
+	logFilePath := filepath.Join(cfg.Path, fmt.Sprintf("SYSTEM-%s.log", currentDate))
 
 	log.SetOutput(&lumberjack.Logger{
 		Filename:   logFilePath,
-		MaxSize:    currentConfig.MaxSize,
-		MaxBackups: currentConfig.MaxBackups,
-		MaxAge:     currentConfig.MaxAge,
-		Compress:   currentConfig.Compress,
+		MaxSize:    cfg.MaxSize, // 메가바이트 단위
+		MaxBackups: cfg.MaxBackups,
+		MaxAge:     cfg.MaxAge, // 일 단위
+		Compress:   cfg.Compress,
 	})
-
-	fmt.Printf("[pkg/common/systemLog/systemLog.go] [applyLogConfig()] 로그 구성이 업데이트되었습니다.: Level=%s, File=%s \n", currentConfig.Level, logFilePath)
 }
 
-// StartConfigMonitor ***************************************************************************
-// ********** 기능		: 설정 모니터링을 시작
-// ********** INPUT		: time.Duration (업데이트 간격)
-// ********** OUTPUT		: 없음
-// ********** 비고		: 주어진 간격으로 로그 설정을 업데이트
-// **********************************************************************************************
 func StartConfigMonitor(updateInterval time.Duration) {
 	ticker := time.NewTicker(updateInterval)
 	go func() {
 		for range ticker.C {
-			if shouldUpdateConfig() {
-				fmt.Println("[pkg/common/systemLog/systemLog.go] [StartConfigMonitor()] 로그 구성이 업데이트 실행.")
-				updateLogConfig()
-			} else {
-				fmt.Println("[pkg/common/systemLog/systemLog.go] [StartConfigMonitor()] 로그 구성이 업데이트 무시.")
-			}
+			updateLogConfig()
 		}
 	}()
 }
 
-// shouldUpdateConfig *******************************************************************************
-// ********** 기능		: 로그 설정의 업데이트 필요 여부를 판단
-// ********** INPUT		: 없음
-// ********** OUTPUT		: bool (업데이트가 필요한 경우 true, 그렇지 않은 경우 false 반환)
-// ********** 비고		: 현재 로그 레벨과 설정된 로그 레벨을 비교하여, 변경이 필요한지 판단합니다. 설정 파일에서 로그 레벨이
-//   - 변경되었을 경우에만 true를 반환하여, 로그 설정을 업데이트해야 함을 나타냅니다. 잘못된 로그 레벨 설정은
-//   - 변경을 시도하지 않으며, false를 반환합니다.
-//
-// ***************************************************************************************************
-func shouldUpdateConfig() bool {
-	configMutex.Lock()
-	currentConfig := config.GlobalConfig.SystemLog
-	configMutex.Unlock()
-
-	level, err := logrus.ParseLevel(currentConfig.Level)
+func loadLogConfig() (*SystemLogConfig, error) {
+	var config SystemLogConfig
+	data, err := ioutil.ReadFile("config/common/systemLog.json")
 	if err != nil {
-		fmt.Printf("[pkg/common/systemLog/systemLog.go] [shouldUpdateConfig()] 잘못된 로그 레벨: %v \n", err)
-		return false
+		return nil, fmt.Errorf("설정 파일 읽기 실패: %v", err)
 	}
-
-	// 현재 로그 레벨과 새로운 로그 레벨을 비교합니다.
-	if lastLogLevel != level {
-		lastLogLevel = level // 새 로그 레벨을 저장합니다.
-		return true
+	err = json.Unmarshal(data, &config)
+	if err != nil {
+		return nil, fmt.Errorf("JSON 파싱 실패: %v", err)
 	}
-	return false
+	return &config, nil
 }
 
-// Infof **************************************************************************************
-// ********** 기능       : 정보 레벨의 로그 메시지를 기록합니다.
-// ********** INPUT      : format string, args ...interface{} (서식 문자열 및 서식에 맞는 변수들)
-// ********** OUTPUT     : 없음
-// ********** 비고       : 시스템이 올바르게 작동하는 동안의 일반적인 이벤트를 기록하기 위해 사용됩니다.
-// *********************************************************************************************
+// 호출 스택에서 정보를 추출하고 로그를 큐에 추가하는 함수
+func logWithCaller(skip int, level logrus.Level, format string, args ...interface{}) {
+	pc, file, line, ok := runtime.Caller(skip)
+	if !ok {
+		file = "???"
+		line = 0
+	}
+
+	function := runtime.FuncForPC(pc).Name()
+	if ind := strings.LastIndex(function, "/"); ind != -1 {
+		function = function[ind+1:]
+	}
+	if dot := strings.LastIndex(function, "."); dot != -1 {
+		function = function[dot+1:]
+	}
+
+	entry := log.WithFields(logrus.Fields{
+		"file":     file,
+		"line":     line,
+		"function": function,
+	})
+	formattedMessage := fmt.Sprintf(format, args...)
+	entry.Log(level, formattedMessage) // 명시적으로 `level` 인자를 사용
+}
+
 func Infof(format string, args ...interface{}) {
-	if !initialized {
-		panic("[pkg/common/systemLog/systemLog.go] [Infof()] 시스템 로그가 초기화되지 않았습니다. InitSystemLog를 먼저 호출하세요.")
-	}
-	log.Infof(format, args...)
+	logWithCaller(2, logrus.InfoLevel, format, args...)
 }
 
-// Warnf **************************************************************************************
-// ********** 기능       : 경고 레벨의 로그 메시지를 기록합니다.
-// ********** INPUT      : format string, args ...interface{} (서식 문자열 및 서식에 맞는 변수들)
-// ********** OUTPUT     : 없음
-// ********** 비고       : 잠재적인 문제를 알리기 위해 사용됩니다. 시스템의 정상 작동에는 영향을 주지 않지만, 주의가 필요한 상황입니다.
-// *********************************************************************************************
 func Warnf(format string, args ...interface{}) {
-	if !initialized {
-		panic("[pkg/common/systemLog/systemLog.go] [Warnf()] 시스템 로그가 초기화되지 않았습니다. InitSystemLog를 먼저 호출하세요.")
-	}
-	log.Warnf(format, args...)
+	logWithCaller(2, logrus.WarnLevel, format, args...)
 }
 
-// Debugf *************************************************************************************
-// ********** 기능       : 디버그 레벨의 로그 메시지를 기록합니다.
-// ********** INPUT      : format string, args ...interface{} (서식 문자열 및 서식에 맞는 변수들)
-// ********** OUTPUT     : 없음
-// ********** 비고       : 개발 과정에서 문제를 진단하기 위한 상세한 정보를 제공합니다. 운영 환경에서는 일반적으로 비활성화됩니다.
-// *********************************************************************************************
 func Debugf(format string, args ...interface{}) {
-	if !initialized {
-		panic("[pkg/common/systemLog/systemLog.go] [Debugf()] 시스템 로그가 초기화되지 않았습니다. InitSystemLog를 먼저 호출하세요.")
-	}
-	log.Debugf(format, args...)
+	logWithCaller(2, logrus.DebugLevel, format, args...)
 }
 
-// Errorf **************************************************************************************
-// ********** 기능       : 오류 레벨의 로그 메시지를 기록합니다.
-// ********** INPUT      : format string, args ...interface{} (서식 문자열 및 서식에 맞는 변수들)
-// ********** OUTPUT     : 없음
-// ********** 비고       : 시스템의 정상적인 작동에 영향을 줄 수 있는 오류를 기록합니다. 처리되지 않은 예외, 시스템 오류 등이 이에 해당됩니다.
-// **********************************************************************************************
 func Errorf(format string, args ...interface{}) {
-	if !initialized {
-		panic("[pkg/common/systemLog/systemLog.go] [Errorf()] 시스템 로그가 초기화되지 않았습니다. InitSystemLog를 먼저 호출하세요.")
-	}
-	log.Errorf(format, args...)
+	logWithCaller(2, logrus.ErrorLevel, format, args...)
 }
 
-// FatalF **************************************************************************************
-// ********** 기능       : 치명적 오류 레벨의 로그 메시지를 기록하고 프로그램을 종료합니다.
-// ********** INPUT      : format string, args ...interface{} (서식 문자열 및 서식에 맞는 변수들)
-// ********** OUTPUT     : 없음
-// ********** 비고       : 복구할 수 없는 심각한 문제가 발생했을 때 사용됩니다. 이 함수가 호출되면, 로그 기록 후 프로그램은 즉시 종료됩니다.
-// **********************************************************************************************
 func FatalF(format string, args ...interface{}) {
-	if !initialized {
-		panic("[pkg/common/systemLog/systemLog.go] [FatalF()] 시스템 로그가 초기화되지 않았습니다. InitSystemLog를 먼저 호출하세요.")
-	}
-	log.Fatalf(format, args...)
+	logWithCaller(2, logrus.FatalLevel, format, args...)
 }
 
-// RateLimitedInfof ****************************************************************************
-// ********** 기능       : 주어진 키에 대해 5분에 한 번만 정보 로그를 기록합니다.
-// ********** INPUT      : key string (로그 메시지를 구분하는 키),
-//   - format string, args ...interface{} (서식 문자열 및 서식에 맞는 변수들)
-//
-// ********** OUTPUT     : 없음
-// ********** 비고       : 로그 메시지의 과도한 반복을 방지하고, 중요한 정보 메시지만을 강조하기 위해 사용됩니다.
-//   - 동일한 키에 대한 로그 메시지가 5분 이내에 반복하여 발생할 경우, 첫 번째 메시지만 기록되고
-//   - 이후 메시지는 생략됩니다. 이는 로그의 과도한 증가를 방지하고 중요한 정보에 집중할 수 있게 합니다.
-//
-// ***********************************************************************************************
-func RateLimitedInfof(key, format string, args ...interface{}) {
+// Fmt 함수는 로그에 시간, 파일명, 라인 번호, 함수명을 포함하여 출력합니다.
+func Fmt(format string, args ...interface{}) {
+	// 현재 시간을 포맷합니다.
 	now := time.Now()
+	timestamp := now.Format("2006-01-02 15:04:05")
+	milliseconds := now.Nanosecond() / 1e6
 
-	// 마지막 로그 시간을 가져옵니다. 없다면 초기값(시작 시간)을 설정합니다.
-	val, _ := lastLogTimeMap.LoadOrStore(key, now)
-
-	lastLogTime := val.(time.Time)
-
-	// 현재 시간과 마지막 로그 시간의 차이가 5분 이상이라면 로그를 기록하고, 마지막 로그 시간을 업데이트합니다.
-	if now.Sub(lastLogTime) >= 1*time.Minute {
-		fullMessage := fmt.Sprintf(format, args...) // format과 args를 결합
-		Infof(fullMessage)                          // 결합된 메시지를 Infof에 전달
-		lastLogTimeMap.Store(key, now)
+	// 이 함수를 호출한 위치의 정보를 가져옵니다.
+	pc, file, line, ok := runtime.Caller(1)
+	if !ok {
+		file = "???"
+		line = 0
 	}
-}
 
-// RateLimitedDebugf ****************************************************************************
-// ********** 기능       : 주어진 키에 대해 5분에 한 번만 디버그 로그를 기록합니다.
-// ********** INPUT      : key string (로그 메시지를 구분하는 키),
-//   - format string, args ...interface{} (서식 문자열 및 서식에 맞는 변수들)
-//
-// ********** OUTPUT     : 없음
-// ********** 비고       : 로그 메시지의 과도한 반복을 방지하고, 중요한 디버그 메시지만을 강조하기 위해 사용됩니다.
-//
-// ***********************************************************************************************
-func RateLimitedDebugf(key, format string, args ...interface{}) {
-	now := time.Now()
-	val, _ := lastLogTimeMap.LoadOrStore(key, now)
-	lastLogTime := val.(time.Time)
+	// 함수 이름 추출
+	function := runtime.FuncForPC(pc).Name()
+	function = function[strings.LastIndex(function, ".")+1:] // 마지막 점 다음부터 문자열 추출하여 패키지 이름 제거
 
-	if now.Sub(lastLogTime) >= 1*time.Minute {
-		fullMessage := fmt.Sprintf(format, args...)
-		Debugf(fullMessage) // Debugf 함수로 메시지 기록 (가정)
-		lastLogTimeMap.Store(key, now)
-	}
-}
+	// 로그 메시지를 생성합니다.
+	logMessage := fmt.Sprintf("[%s %03d] [%s:%d] [%s()] ", timestamp, milliseconds, file, line, function) + fmt.Sprintf(format, args...)
 
-// RateLimitedWarnf ****************************************************************************
-// ********** 기능       : 주어진 키에 대해 5분에 한 번만 경고 로그를 기록합니다.
-// ********** INPUT      : key string (로그 메시지를 구분하는 키),
-//   - format string, args ...interface{} (서식 문자열 및 서식에 맞는 변수들)
-//
-// ********** OUTPUT     : 없음
-// ********** 비고       : 로그 메시지의 과도한 반복을 방지하고, 중요한 경고 메시지만을 강조하기 위해 사용됩니다.
-//
-// ***********************************************************************************************
-func RateLimitedWarnf(key, format string, args ...interface{}) {
-	now := time.Now()
-	val, _ := lastLogTimeMap.LoadOrStore(key, now)
-	lastLogTime := val.(time.Time)
-
-	if now.Sub(lastLogTime) >= 1*time.Minute {
-		fullMessage := fmt.Sprintf(format, args...)
-		Warnf(fullMessage) // Warnf 함수로 메시지 기록 (가정)
-		lastLogTimeMap.Store(key, now)
-	}
-}
-
-// RateLimitedErrorf ****************************************************************************
-// ********** 기능       : 주어진 키에 대해 5분에 한 번만 에러 로그를 기록합니다.
-// ********** INPUT      : key string (로그 메시지를 구분하는 키),
-//   - format string, args ...interface{} (서식 문자열 및 서식에 맞는 변수들)
-//
-// ********** OUTPUT     : 없음
-// ********** 비고       : 로그 메시지의 과도한 반복을 방지하고, 중요한 에러 메시지만을 강조하기 위해 사용됩니다.
-//   - 동일한 키에 대한 로그 메시지가 5분 이내에 반복하여 발생할 경우, 첫 번째 메시지만 기록되고
-//   - 이후 메시지는 생략됩니다. 이는 로그의 과도한 증가를 방지하고 중요한 정보에 집중할 수 있게 합니다.
-//
-// ***********************************************************************************************
-func RateLimitedErrorf(key, format string, args ...interface{}) {
-	now := time.Now()
-
-	// 마지막 로그 시간을 가져옵니다. 없다면 초기값(시작 시간)을 설정합니다.
-	val, _ := lastLogTimeMap.LoadOrStore(key, now)
-
-	lastLogTime := val.(time.Time)
-
-	// 현재 시간과 마지막 로그 시간의 차이가 5분 이상이라면 로그를 기록하고, 마지막 로그 시간을 업데이트합니다.
-	if now.Sub(lastLogTime) >= 1*time.Minute {
-		fullMessage := fmt.Sprintf(format, args...) // format과 args를 결합
-		Errorf(fullMessage)                         // 결합된 메시지를 Errorf에 전달
-		lastLogTimeMap.Store(key, now)
-	}
+	// fmt.Printf를 사용하여 터미널에 로그 메시지 출력
+	fmt.Printf(logMessage + "\n")
 }

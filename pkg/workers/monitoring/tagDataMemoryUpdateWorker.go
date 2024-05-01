@@ -39,7 +39,7 @@ func InitTagDataMemoryUpdateWorkers(size int) {
 func TagDataMemoryUpdateWorkers() {
 	systemLog.Debugf("[pkg/system/script/serverScript.go] [TagDataMemoryUpdateWorkers()] TagDataMemoryUpdateWorkers 워커 시작됨")
 	for request := range TagDataMemoryUpdateQueue {
-		systemLog.RateLimitedDebugf("[pkg/system/script/serverScript.go] [TagDataMemoryUpdateWorkers()] 태그 업데이트 요청 처리: %s", request.Tag.Code)
+		systemLog.Debugf("[pkg/system/script/serverScript.go] [TagDataMemoryUpdateWorkers()] 태그 업데이트 요청 처리: %s", request.Tag.Code)
 		updateTagDataInMemory(request.Tag, request.ScaledValue)
 	}
 }

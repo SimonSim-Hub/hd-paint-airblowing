@@ -157,7 +157,7 @@ func handlePeriodicLogging(db *sql.DB, logger config.LoggerMaster) {
 
 								tag, found := config.GetTagByCode(listItem.TagCode)
 								if !found {
-									systemLog.RateLimitedErrorf("[pkg/system/dataLogger/dataLogger.go] [handlePeriodicLogging()] 태그 '%s'에 해당하는 태그 정보를 찾을 수 없습니다.", listItem.TagCode)
+									systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [handlePeriodicLogging()] 태그 '%s'에 해당하는 태그 정보를 찾을 수 없습니다.", listItem.TagCode)
 									continue
 								}
 
@@ -260,7 +260,7 @@ func insertBatchData(db *sql.DB, table string, oTime string, batch []BatchData, 
 		tx, err := db.Begin()
 		if err != nil {
 			errString := err.Error() // err을 string으로 변환
-			systemLog.RateLimitedErrorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 트랜잭선 실패: %v", errString)
+			systemLog.Errorf("[pkg/system/dataLogger/dataLogger.go] [insertBatchData()] 트랜잭선 실패: %v", errString)
 			return
 		}
 

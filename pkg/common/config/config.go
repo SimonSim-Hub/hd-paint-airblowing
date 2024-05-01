@@ -130,21 +130,12 @@ var GlobalConfig configData
 // ********** OUTPUT	: *ConfigData, error - 설정 데이터 및 발생할 수 있는 오류
 // ********** 비고		: 설정 파일들을 읽어서 ConfigData 구조체를 생성하고 반환
 // ********************************************************************************************
-func InitGlobalConfig(systemLogFile, siteFile, devicesFile, networksFile, tagsFile, loggerMasterFile, loggerListFile, usbSerialFile string) {
+func InitGlobalConfig(siteFile, devicesFile, networksFile, tagsFile, loggerMasterFile, loggerListFile, usbSerialFile string) {
 	configMutex.Lock()
 	defer configMutex.Unlock()
 
 	fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] MAC Address 조회 시작")
 	MACAddress = GetMACAddress()
-
-	// systemLogFile 로부터 로거 설정을 읽어와서 systemLog 패키지의 설정을 업데이트하는 부분을 추가합니다.
-	systemLogConfig, err := ReadSystemLogConfig(systemLogFile)
-	if err != nil {
-		fmt.Printf("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 설정 파일 읽기 오류: %v \n", err)
-	} else {
-		GlobalConfig.SystemLog = systemLogConfig
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 설정 파일 로드 성공")
-	}
 
 	// Site 설정 파일 로드
 	siteConfig, err := ReadSiteConfig(siteFile)
@@ -265,25 +256,6 @@ func GetSiteStruct() SiteConfig {
 			Mac:     "00:00:00:00:00:00",
 		}
 	}
-}
-
-// ReadSystemLogConfig *******************************************************************
-// ********** 기능     : 로그 설정 파일 읽기
-// ********** INPUT    : filename - 로그 설정 파일의 경로
-// ********** OUTPUT   : *LogConfig, error - 로드된 로그 설정 및 발생할 수 있는 오류
-// ********** 비고     : 지정된 파일에서 로그 설정을 읽어서 *LogConfig로 반환
-// ***************************************************************************************
-func ReadSystemLogConfig(filename string) (*SystemLogConfig, error) {
-	var logConfig SystemLogConfig
-	bytes, err := ioutil.ReadFile(filename)
-	if err != nil {
-		return nil, err
-	}
-	err = json.Unmarshal(bytes, &logConfig)
-	if err != nil {
-		return nil, err
-	}
-	return &logConfig, nil
 }
 
 // ReadSiteConfig **********************************************************************

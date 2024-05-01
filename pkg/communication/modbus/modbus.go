@@ -63,7 +63,7 @@ func NewModbusTCPClient(network *config.ModbusTCPNetwork) error {
 
 	err := handler.Connect()
 	if err != nil {
-		systemLog.RateLimitedErrorf("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] Modbus 연결 실패: %s %v", network.Code, err)
+		systemLog.Errorf("[pkg/communication/modbus/modbus.go] [NewModbusTCPClient()] Modbus 연결 실패: %s %v", network.Code, err)
 		return err
 	}
 
@@ -127,9 +127,9 @@ func ReadModbusValue(startTime string, networkCode string, tag config.Tag) (Valu
 	if tag.ByteSwap {
 		results, err = common.SwapBytes(results)
 		if err != nil {
-			systemLog.RateLimitedErrorf("[pkg/communication/modbus/modbus.go] [WriteModbusValue()] 바이트 스왑 오류: %v", err.Error())
+			systemLog.Errorf("[pkg/communication/modbus/modbus.go] [WriteModbusValue()] 바이트 스왑 오류: %v", err.Error())
 		} else {
-			systemLog.RateLimitedDebugf("[pkg/communication/modbus/modbus.go] [WriteModbusValue()] 스왑된 데이터: %v", string(results))
+			systemLog.Debugf("[pkg/communication/modbus/modbus.go] [WriteModbusValue()] 스왑된 데이터: %v", string(results))
 		}
 	}
 
@@ -239,7 +239,7 @@ func Reconnect(networkCode string) (bool, error) {
 	reconnectStatusMutex.Lock()
 	if reconnectStatusMap[networkCode] {
 		// 이미 재연결 시도중인 경우
-		systemLog.RateLimitedWarnf("[pkg/communication/modbus/modbus.go] [Reconnect()] 이미 재연결 시도중입니다: %s", networkCode)
+		systemLog.Warnf("[pkg/communication/modbus/modbus.go] [Reconnect()] 이미 재연결 시도중입니다: %s", networkCode)
 		reconnectStatusMutex.Unlock()
 		return false, fmt.Errorf("네트워크 코드에 대해 이미 재연결이 진행 중입니다.: %s", networkCode)
 	}
@@ -269,7 +269,7 @@ func Reconnect(networkCode string) (bool, error) {
 	// 네트워크 타입에 따라 적절한 연결 로직을 수행합니다.
 	switch network := networkStruct.(type) {
 	case *config.ModbusTCPNetwork:
-		systemLog.RateLimitedDebugf("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus TCP 네트워크: %s", network.Name)
+		systemLog.Debugf("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus TCP 네트워크: %s", network.Name)
 
 		handler := modbus.NewTCPClientHandler(fmt.Sprintf("%s:%d", network.IP, network.Port))
 		handler.Timeout = time.Duration(network.Timeout) * time.Millisecond
@@ -277,7 +277,7 @@ func Reconnect(networkCode string) (bool, error) {
 
 		err := handler.Connect()
 		if err != nil {
-			systemLog.RateLimitedErrorf("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 실패: %s", networkCode)
+			systemLog.Errorf("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 실패: %s", networkCode)
 			return false, err
 		}
 
@@ -290,7 +290,7 @@ func Reconnect(networkCode string) (bool, error) {
 		reconnectStatusMutex.Unlock()
 	}
 
-	systemLog.RateLimitedInfof("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 성공: %s", networkCode)
+	systemLog.Infof("[pkg/communication/modbus/modbus.go] [Reconnect()] Modbus 서버 연결 성공: %s", networkCode)
 	return true, nil
 }
 
@@ -307,7 +307,7 @@ func Reconnect(networkCode string) (bool, error) {
 func CheckConnection(networkCode string) bool {
 	clientInfo, exists := ModbusClients[networkCode]
 	if !exists {
-		systemLog.RateLimitedErrorf("[pkg/communication/modbus/modbus.go] [CheckConnection()] 클라이언트를 찾을 수 없습니다: %s", networkCode)
+		systemLog.Errorf("[pkg/communication/modbus/modbus.go] [CheckConnection()] 클라이언트를 찾을 수 없습니다: %s", networkCode)
 		return false
 	}
 
@@ -339,7 +339,7 @@ func CheckConnection(networkCode string) bool {
 func UpdateTagDataInMemory(tag config.Tag, newValue interface{}) {
 	tagCode := tag.Code
 
-	systemLog.RateLimitedDebugf("[pkg/communication/modbus/modbus.go] [UpdateTagDataInMemory()] 태그 데이터 메모리 업데이트 시작: %s", tagCode)
+	systemLog.Debugf("[pkg/communication/modbus/modbus.go] [UpdateTagDataInMemory()] 태그 데이터 메모리 업데이트 시작: %s", tagCode)
 
 	// CurrentTags에서 기존 태그 상태를 로드합니다.
 	value, ok := CurrentTags.Load(tagCode)
@@ -370,9 +370,9 @@ func UpdateTagDataInMemory(tag config.Tag, newValue interface{}) {
 			// oldValue는 태그가 존재할 때만 의미가 있으므로, ok가 true인 경우에만 notifyTagChangeListeners를 호출합니다.
 			notifyTagChangeListeners(tagCode, oldValue, newValue)
 		}
-		systemLog.RateLimitedDebugf("[pkg/communication/modbus/modbus.go] [UpdateTagDataInMemory()] 태그 %s의 값이 업데이트됨: %v -> %v", tagCode, oldValue, newValue)
+		systemLog.Debugf("[pkg/communication/modbus/modbus.go] [UpdateTagDataInMemory()] 태그 %s의 값이 업데이트됨: %v -> %v", tagCode, oldValue, newValue)
 	} else {
-		systemLog.RateLimitedDebugf("[pkg/communication/modbus/modbus.go] [UpdateTagDataInMemory()] 태그 %s의 값에 변화 없음", tagCode)
+		systemLog.Debugf("[pkg/communication/modbus/modbus.go] [UpdateTagDataInMemory()] 태그 %s의 값에 변화 없음", tagCode)
 	}
 }
 

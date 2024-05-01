@@ -1,6 +1,7 @@
 {
   "level": "debug",
   "path": "logs",
+  "Location": "Asia/Seoul",
   "maxSize": 10,
   "maxBackups": 10,
   "maxAge": 28,

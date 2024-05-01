@@ -20,7 +20,7 @@ func ConvertBytesToTagType(bytes []byte, dataType string) (interface{}, error) {
 	switch dataType {
 	case "bool":
 		if len(bytes) < 1 {
-			return false, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToBool()] 잘못된 바이트 길이")
+			return false, fmt.Errorf("[pkg/communication/common/simon_mqtt.go] [ConvertBytesToBool()] 잘못된 바이트 길이")
 		}
 
 		value := int16(binary.BigEndian.Uint16(bytes))
@@ -37,42 +37,42 @@ func ConvertBytesToTagType(bytes []byte, dataType string) (interface{}, error) {
 		return bytes[0], nil
 	case "int16":
 		if len(bytes) < 2 {
-			return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
+			return 0, fmt.Errorf("[pkg/communication/common/simon_mqtt.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
 		}
 		val := int16(binary.BigEndian.Uint16(bytes))
 		return val, nil
 	case "uint16":
 		if len(bytes) < 2 {
-			return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
+			return 0, fmt.Errorf("[pkg/communication/common/simon_mqtt.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
 		}
 		val := binary.BigEndian.Uint16(bytes)
 		return val, nil
 	case "int32":
 		if len(bytes) < 4 {
-			return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
+			return 0, fmt.Errorf("[pkg/communication/common/simon_mqtt.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
 		}
 		val := int32(binary.BigEndian.Uint32(bytes))
 		return val, nil
 	case "uint32":
 		if len(bytes) < 4 {
-			return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
+			return 0, fmt.Errorf("[pkg/communication/common/simon_mqtt.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
 		}
 		val := binary.BigEndian.Uint32(bytes)
 		return val, nil
 	case "float":
 		if len(bytes) < 4 {
-			return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
+			return 0, fmt.Errorf("[pkg/communication/common/simon_mqtt.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
 		}
 		val := math.Float32frombits(binary.BigEndian.Uint32(bytes))
 		return val, nil
 	case "double":
 		if len(bytes) < 8 {
-			return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
+			return 0, fmt.Errorf("[pkg/communication/common/simon_mqtt.go] [ConvertBytesToTagType()] 잘못된 바이트 길이 %s", dataType)
 		}
 		val := math.Float64frombits(binary.BigEndian.Uint64(bytes))
 		return val, nil
 	default:
-		return 0, fmt.Errorf("[pkg/communication/common/common.go] [ConvertBytesToTagType()] 지원되지 않는 데이터 유형: %s", dataType)
+		return 0, fmt.Errorf("[pkg/communication/common/simon_mqtt.go] [ConvertBytesToTagType()] 지원되지 않는 데이터 유형: %s", dataType)
 	}
 }
 
