@@ -10,23 +10,13 @@ import (
 	"net"
 )
 
-type SystemLogConfig struct {
-	Level            string `json:"level"`
-	Path             string `json:"path"`
-	MaxSize          int    `json:"maxSize"` // in megabytes
-	MaxBackups       int    `json:"maxBackups"`
-	MaxAge           int    `json:"maxAge"` // in days
-	Compress         bool   `json:"compress"`
-	ThrottleDuration int64  `json:"throttleDuration"` // in milliseconds
-}
-
 type SiteConfig struct {
 	Name         string `json:"name"`
 	Code         string `json:"code"`
 	MqttUrl      string `json:"mqttUrl"`
 	MqttInterval int64  `json:"mqttInterval"`
 	MqttUseYN    bool   `json:"mqttUseYN"`
-	RestApi      string `json:"restApi"`
+	RestApiURL   string `json:"restApiURL"`
 	RestApiUseYN bool   `json:"restApiUseYN"`
 	Mac          string `json:"mac"`
 }
@@ -109,7 +99,6 @@ type UsbSerialConfig struct {
 }
 
 type configData struct {
-	SystemLog        *SystemLogConfig
 	Site             *SiteConfig
 	Devices          []Device
 	Networks         []Network
@@ -250,10 +239,10 @@ func GetSiteStruct() SiteConfig {
 		return *GlobalConfig.Site
 	} else {
 		return SiteConfig{
-			Name:    "DefaultSiteName",
-			MqttUrl: "tcp://localhost:1883",
-			RestApi: "http://localhost:8080",
-			Mac:     "00:00:00:00:00:00",
+			Name:       "DefaultSiteName",
+			MqttUrl:    "tcp://localhost:1883",
+			RestApiURL: "localhost:8087",
+			Mac:        "00:00:00:00:00:00",
 		}
 	}
 }

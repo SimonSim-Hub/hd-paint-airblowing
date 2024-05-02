@@ -2,7 +2,6 @@ package initApp
 
 import (
 	"iotedge-master/pkg/common/serverInterface"
-	"iotedge-master/pkg/common/systemLog"
 	"iotedge-master/pkg/communication/restAPI/configRestAPI"
 )
 
@@ -17,9 +16,7 @@ func Init() {
 	go serverInterface.ServerConfigurationInterface()
 
 	// REST API 초기화 시작
-	systemLog.Infof("REST API 초기화 시작")
 	go configRestAPI.InitConfigRestAPI()
-	systemLog.Infof("REST API 초기화 성공")
 	/*
 		// 모니터링 초기화
 		systemLog.Infof("모니터링 초기화 시작")
