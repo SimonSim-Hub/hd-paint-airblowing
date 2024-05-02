@@ -1,2 +1,2 @@
-// readDeviceData.go
+// data.go
 package monitoring

@@ -3,8 +3,8 @@ package common
 import (
 	"encoding/json"
 	"io/ioutil"
-	"iotedge-master/pkg/common/systemLog"
-	"iotedge-master/pkg/communication/modbus"
+	"iotedge-master/pkg/common/sSystemLog"
+	"iotedge-master/pkg/communication/sModbus"
 )
 
 type WorkerConfigEntry struct {
@@ -15,25 +15,25 @@ type WorkerConfigEntry struct {
 }
 
 func LoadWorkerConfig(filePath string) []WorkerConfigEntry {
-	systemLog.Infof("[pkg/workers/common/simon_mqtt.go] [LoadWorkerConfig()] Worker 설정 시작")
+	sSystemLog.Infof("[pkg/workers/sCommon/sMqtt.go] [LoadWorkerConfig()] Worker 설정 시작")
 	var config []WorkerConfigEntry
 	bytes, err := ioutil.ReadFile(filePath)
 	if err != nil {
-		systemLog.Errorf("[pkg/workers/common/simon_mqtt.go] [LoadWorkerConfig()] 워커 설정파일 읽기 오류: %v", err)
+		sSystemLog.Errorf("[pkg/workers/sCommon/sMqtt.go] [LoadWorkerConfig()] 워커 설정파일 읽기 오류: %v", err)
 		return nil
 	}
 	err = json.Unmarshal(bytes, &config)
 	if err != nil {
-		systemLog.Errorf("[pkg/workers/common/simon_mqtt.go] [LoadWorkerConfig()] 워커 설정파일 Unmarshal 오류: %v", err)
+		sSystemLog.Errorf("[pkg/workers/sCommon/sMqtt.go] [LoadWorkerConfig()] 워커 설정파일 Unmarshal 오류: %v", err)
 		return nil
 	}
-	systemLog.Infof("[pkg/workers/common/simon_mqtt.go] [LoadWorkerConfig()] 워커 설정 파일 로드 성공")
+	sSystemLog.Infof("[pkg/workers/sCommon/sMqtt.go] [LoadWorkerConfig()] 워커 설정 파일 로드 성공")
 	return config
 }
 
 func GetCurrentTagValueByCode(tagCode string) (interface{}, bool) {
-	if value, ok := modbus.CurrentTags.Load(tagCode); ok {
-		tagState, ok := value.(modbus.TagState)
+	if value, ok := sModbus.CurrentTags.Load(tagCode); ok {
+		tagState, ok := value.(sModbus.TagState)
 		if !ok {
 			return nil, false
 		}
@@ -43,8 +43,8 @@ func GetCurrentTagValueByCode(tagCode string) (interface{}, bool) {
 }
 
 func GetOldTagValueByCode(tagCode string) (interface{}, bool) {
-	if value, ok := modbus.OldTags.Load(tagCode); ok {
-		tagState, ok := value.(modbus.TagState)
+	if value, ok := sModbus.OldTags.Load(tagCode); ok {
+		tagState, ok := value.(sModbus.TagState)
 		if !ok {
 			return nil, false
 		}

@@ -1,13 +1,13 @@
 package monitoring
 
 import (
-	"iotedge-master/pkg/common/config"
-	"iotedge-master/pkg/common/systemLog"
-	"iotedge-master/pkg/communication/modbus"
+	"iotedge-master/pkg/common/sConfig"
+	"iotedge-master/pkg/common/sSystemLog"
+	"iotedge-master/pkg/communication/sModbus"
 )
 
 type TagDataMemoryUpdateRequest struct {
-	Tag         config.Tag
+	Tag         sConfig.Tag
 	ScaledValue interface{}
 	Otime       string
 }
@@ -23,11 +23,11 @@ var (
 // ********** 비고    : 고루틴을 사용하여 병렬로 태그 데이터 메모리 업데이트 작업을 처리합니다.
 // ************************************************************************************************
 func InitTagDataMemoryUpdateWorkers(size int) {
-	systemLog.Infof("[pkg/system/script/serverScript.go] [InitTagDataMemoryUpdateWorkers()] 메모리 업데이트 워커 초기화 시작, 워커 수: %d", size)
+	sSystemLog.Infof("[pkg/system/sScript/serverScript.go] [InitTagDataMemoryUpdateWorkers()] 메모리 업데이트 워커 초기화 시작, 워커 수: %d", size)
 	for i := 0; i < size; i++ {
 		go TagDataMemoryUpdateWorkers()
 	}
-	systemLog.Debugf("[pkg/system/script/serverScript.go] [InitTagDataMemoryUpdateWorkers()] 메모리 업데이트 워커 %d개가 성공적으로 시작되었습니다.", size)
+	sSystemLog.Debugf("[pkg/system/sScript/serverScript.go] [InitTagDataMemoryUpdateWorkers()] 메모리 업데이트 워커 %d개가 성공적으로 시작되었습니다.", size)
 }
 
 // TagDataMemoryUpdateWorkers *********************************************************************
@@ -37,9 +37,9 @@ func InitTagDataMemoryUpdateWorkers(size int) {
 // ********** 비고    : TagDataMemoryUpdateQueue 채널에서 요청을 받아 처리합니다.
 // ************************************************************************************************
 func TagDataMemoryUpdateWorkers() {
-	systemLog.Debugf("[pkg/system/script/serverScript.go] [TagDataMemoryUpdateWorkers()] TagDataMemoryUpdateWorkers 워커 시작됨")
+	sSystemLog.Debugf("[pkg/system/sScript/serverScript.go] [TagDataMemoryUpdateWorkers()] TagDataMemoryUpdateWorkers 워커 시작됨")
 	for request := range TagDataMemoryUpdateQueue {
-		systemLog.Debugf("[pkg/system/script/serverScript.go] [TagDataMemoryUpdateWorkers()] 태그 업데이트 요청 처리: %s", request.Tag.Code)
+		sSystemLog.Debugf("[pkg/system/sScript/serverScript.go] [TagDataMemoryUpdateWorkers()] 태그 업데이트 요청 처리: %s", request.Tag.Code)
 		updateTagDataInMemory(request.Tag, request.ScaledValue)
 	}
 }
@@ -56,6 +56,6 @@ func TagDataMemoryUpdateWorkers() {
 //   - 함수는 태그의 고유 코드(tag.Code)를 사용하여 변경 사항을 리스너에게 알립니다.
 //
 // ***************************************************************************************************
-func updateTagDataInMemory(tag config.Tag, newValue interface{}) {
-	modbus.UpdateTagDataInMemory(tag, newValue)
+func updateTagDataInMemory(tag sConfig.Tag, newValue interface{}) {
+	sModbus.UpdateTagDataInMemory(tag, newValue)
 }

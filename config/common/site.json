@@ -1,1 +1,1 @@
-{"name":"TK_SEOUL","code":"S000001","mqttUrl":"tcp://localhost:1883","mqttInterval":2000,"mqttUseYN":true,"restApiURL":"localhost:8087","restApiUseYN":true,"mac":"10:51:07:5e:9c:c8"}
+{"name":"TK_SEOUL", "serviceName": "iotedge-master","code":"S000001","mqttUrl":"tcp://localhost:1883","mqttInterval":2000,"mqttUseYN":true,"restApiURL":"localhost:8087","restApiUseYN":true,"mac":"10:51:07:5e:9c:c8"}

@@ -1,12 +1,13 @@
-package config
+package sConfig
 
 import (
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
+	"iotedge-master/pkg/common/sSystemLog"
 	"sync"
 
-	// "iotedge-master/pkg/common/systemLog"
+	// "iotedge-master/pkg/common/sSystemLog"
 	"net"
 )
 
@@ -123,76 +124,76 @@ func InitGlobalConfig(siteFile, devicesFile, networksFile, tagsFile, loggerMaste
 	configMutex.Lock()
 	defer configMutex.Unlock()
 
-	fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] MAC Address 조회 시작")
+	sSystemLog.Fmt("MAC Address 조회 시작")
 	MACAddress = GetMACAddress()
 
 	// Site 설정 파일 로드
 	siteConfig, err := ReadSiteConfig(siteFile)
 	if err != nil {
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 사이트 설정 파일 읽기 오류: %v", err)
+		sSystemLog.Fmt("사이트 설정 파일 읽기 오류: %v", err)
 		GlobalConfig.Site = nil
 	} else {
 		GlobalConfig.Site = siteConfig
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 사이트 설정 파일 로드 성공")
+		sSystemLog.Fmt("사이트 설정 파일 로드 성공")
 	}
 
 	// Devices 설정 파일 로드
 	devices, err := ReadDevicesConfig(devicesFile)
 	if err != nil {
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 디바이스 설정 파일 읽기 오류: %v", err)
+		sSystemLog.Fmt("디바이스 설정 파일 읽기 오류: %v", err)
 		GlobalConfig.Devices = []Device{}
 	} else {
 		GlobalConfig.Devices = devices
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 디바이스 설정 파일 로드 성공")
+		sSystemLog.Fmt("디바이스 설정 파일 로드 성공")
 	}
 
 	// Networks 설정 파일 로드
 	networks, err := ReadNetworksConfig(networksFile)
 	if err != nil {
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 네트워크 설정 파일 읽기 오류: %v", err)
+		sSystemLog.Fmt("네트워크 설정 파일 읽기 오류: %v", err)
 		GlobalConfig.Networks = []Network{}
 	} else {
 		GlobalConfig.Networks = networks
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 네트워크 설정 파일 로드 성공")
+		sSystemLog.Fmt("네트워크 설정 파일 로드 성공")
 	}
 
 	// Tags 설정 파일 로드
 	tags, err := ReadTagsConfig(tagsFile)
 	if err != nil {
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 태그 설정 파일 읽기 오류: %v", err)
+		sSystemLog.Fmt("태그 설정 파일 읽기 오류: %v", err)
 		GlobalConfig.Tags = []Tag{}
 	} else {
 		GlobalConfig.Tags = tags
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 태그 설정 파일 로드 성공")
+		sSystemLog.Fmt("태그 설정 파일 로드 성공")
 	}
 
 	// LoggerMaster 설정 파일 로드
 	loggerMaster, err := ReadLoggerMasterConfig(loggerMasterFile)
 	if err != nil {
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 마스터 설정 파일 읽기 오류: %v", err)
+		sSystemLog.Fmt("로거 마스터 설정 파일 읽기 오류: %v", err)
 		GlobalConfig.LoggerMaster = []LoggerMaster{}
 	} else {
 		GlobalConfig.LoggerMaster = loggerMaster
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 마스터 설정 파일 로드 성공")
+		sSystemLog.Fmt("로거 마스터 설정 파일 로드 성공")
 	}
 
 	// LoggerList 설정 파일 로드
 	loggerList, err := ReadLoggerListConfig(loggerListFile)
 	if err != nil {
-		fmt.Printf("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 리스트 설정 파일 읽기 오류: %v \n", err)
+		sSystemLog.Fmt("로거 리스트 설정 파일 읽기 오류: %v \n", err)
 		GlobalConfig.LoggerList = []LoggerList{}
 	} else {
 		GlobalConfig.LoggerList = loggerList
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] 로거 리스트 설정 파일 로드 성공")
+		sSystemLog.Fmt("로거 리스트 설정 파일 로드 성공")
 	}
 
 	// USB 시리얼 설정 파일 로드
 	usbSerialConfigs, err := ReadUsbSerialConfig(usbSerialFile)
 	if err != nil {
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] USB 시리얼 설정 파일 읽기 오류:", err)
+		sSystemLog.Fmt("USB 시리얼 설정 파일 읽기 오류:", err)
 	} else {
 		GlobalConfig.UsbSerialConfigs = usbSerialConfigs
-		fmt.Println("[pkg/common/config/config.go] [InitGlobalConfig()] USB 시리얼 설정 파일 로드 성공")
+		sSystemLog.Fmt("USB 시리얼 설정 파일 로드 성공")
 	}
 }
 
@@ -205,7 +206,7 @@ func InitGlobalConfig(siteFile, devicesFile, networksFile, tagsFile, loggerMaste
 func GetMACAddress() string {
 	interfaces, err := net.Interfaces()
 	if err != nil {
-		// log.Errorf("[pkg/common/config/config.go] [getMACAddress()] MAC 주소 조회 중 에러 발생: %v", err)
+		// log.Errorf("[pkg/common/sConfig/config.go] [getMACAddress()] MAC 주소 조회 중 에러 발생: %v", err)
 		return "FF:FF:FF:FF:FF:FF" // 또는 적절한 대체 값
 	}
 
@@ -216,7 +217,7 @@ func GetMACAddress() string {
 		}
 	}
 
-	fmt.Println("[pkg/common/config/config.go] [getMACAddress()] MAC 주소를 찾을 수 없음")
+	sSystemLog.Fmt("MAC 주소를 찾을 수 없음")
 	return "FF:FF:FF:FF:FF:FF" // 또는 적절한 대체 값
 }
 
@@ -272,20 +273,20 @@ func ReadSiteConfig(filename string) (*SiteConfig, error) {
 
 	// SiteConfig의 Mac 값이 비어있는 경우, 시스템의 MAC 주소로 설정
 	if siteConfig.Mac == "" {
-		fmt.Println("[pkg/common/config/config.go] [ReadSiteConfig()] MAC 주소가 비어 있으므로 시스템에서 조회")
+		sSystemLog.Fmt("MAC 주소가 비어 있으므로 시스템에서 조회")
 		siteConfig.Mac = GetMACAddress()
 
 		// 변경된 SiteConfig를 다시 파일에 저장
 		updatedBytes, err := json.Marshal(siteConfig)
 		if err != nil {
-			fmt.Println("[pkg/common/config/config.go] [ReadSiteConfig()] 사이트 설정 업데이트 중 JSON 마샬링 오류:", err)
+			sSystemLog.Fmt("사이트 설정 업데이트 중 JSON 마샬링 오류:", err)
 			// 여기서는 오류가 발생해도 반환하지 않고 로깅만 합니다.
 		} else {
 			if err := ioutil.WriteFile(filename, updatedBytes, 0644); err != nil {
-				fmt.Println("[pkg/common/config/config.go] [ReadSiteConfig()] 사이트 설정 파일 업데이트 오류:", err)
+				sSystemLog.Fmt("사이트 설정 파일 업데이트 오류:", err)
 				// 여기서는 오류가 발생해도 반환하지 않고 로깅만 합니다.
 			} else {
-				fmt.Println("[pkg/common/config/config.go] [ReadSiteConfig()] 사이트 설정 파일이 업데이트되었습니다.")
+				sSystemLog.Fmt("사이트 설정 파일이 업데이트되었습니다.")
 			}
 		}
 	}
@@ -321,13 +322,13 @@ func ReadDevicesConfig(filename string) ([]Device, error) {
 func ReadNetworksConfig(filename string) ([]Network, error) {
 	bytes, err := ioutil.ReadFile(filename)
 	if err != nil {
-		// log.Errorf("[pkg/common/config/config.go] [ReadNetworksConfig()] 네트워크 설정 파일 읽기 오류 %s file: %v", filename, err)
+		// log.Errorf("네트워크 설정 파일 읽기 오류 %s file: %v", filename, err)
 		return nil, err
 	}
 
 	var rawNetworks []map[string]interface{}
 	if err := json.Unmarshal(bytes, &rawNetworks); err != nil {
-		// log.Errorf("[pkg/common/config/config.go] [ReadNetworksConfig()] JSON 언마샬링 오류: %s 파일: %v", filename, err)
+		// log.Errorf("JSON 언마샬링 오류: %s 파일: %v", filename, err)
 		return nil, err
 	}
 
@@ -335,7 +336,7 @@ func ReadNetworksConfig(filename string) ([]Network, error) {
 	for _, rawNetwork := range rawNetworks {
 		networkType, ok := rawNetwork["type"].(string)
 		if !ok {
-			fmt.Println("[pkg/common/config/config.go] [ReadNetworksConfig()] 네트워크 언마샬링 오류: %v", err)
+			sSystemLog.Fmt("네트워크 언마샬링 오류: %v", err)
 			continue
 		}
 
@@ -346,12 +347,12 @@ func ReadNetworksConfig(filename string) ([]Network, error) {
 		case "OPCUA":
 			network = &OPCUANetwork{}
 		default:
-			// log.Errorf("[pkg/common/config/config.go] [ReadNetworksConfig()] 지원하지 않는 네트워크 타입: %s", networkType)
+			// log.Errorf("지원하지 않는 네트워크 타입: %s", networkType)
 			continue
 		}
 
 		if err := json.Unmarshal(toJSON(rawNetwork), &network); err != nil {
-			// log.Errorf("[pkg/common/config/config.go] [ReadNetworksConfig()] 네트워크 언마샬링 오류: %v", err)
+			// log.Errorf("네트워크 언마샬링 오류: %v", err)
 			continue
 		}
 
@@ -370,14 +371,14 @@ func ReadNetworksConfig(filename string) ([]Network, error) {
 func ReadTagsConfig(filePath string) ([]Tag, error) {
 	bytes, err := ioutil.ReadFile(filePath)
 	if err != nil {
-		// log.Errorf("[pkg/common/config/config.go] [ReadTagsConfig()] 태그 설정 파일 읽기 오류: %s 파일: %v", filePath, err)
+		// log.Errorf("[pkg/common/sConfig/config.go] [ReadTagsConfig()] 태그 설정 파일 읽기 오류: %s 파일: %v", filePath, err)
 		return nil, err
 	}
 
 	var tags []Tag
 	err = json.Unmarshal(bytes, &tags)
 	if err != nil {
-		// log.Errorf("[pkg/common/config/config.go] [ReadTagsConfig()] 태그 JSON 언마샬링 오류: %s 파일: %v", filePath, err)
+		// log.Errorf("[pkg/common/sConfig/config.go] [ReadTagsConfig()] 태그 JSON 언마샬링 오류: %s 파일: %v", filePath, err)
 		return nil, err
 	}
 
@@ -399,7 +400,7 @@ func GetDeviceStruct(deviceCode string) (Device, error) {
 			return device, nil
 		}
 	}
-	return Device{}, fmt.Errorf("[pkg/common/config/config.go] [GetDeviceStruct()] 디바이스 코드에 해당하는 디바이스 구조체를 찾을 수 없음: %s", deviceCode)
+	return Device{}, fmt.Errorf("디바이스 코드에 해당하는 디바이스 구조체를 찾을 수 없음: %s", deviceCode)
 }
 
 // GetNetworkStruct **********************************************************************
@@ -425,7 +426,7 @@ func GetNetworkStruct(networkCode string) (interface{}, error) {
 			}
 		}
 	}
-	return nil, fmt.Errorf("[pkg/common/config/config.go] [GetNetworkStruct()] 네트워크 코드에 해당하는 네트워크 구조체를 찾을 수 없음: %s", networkCode)
+	return nil, fmt.Errorf("네트워크 코드에 해당하는 네트워크 구조체를 찾을 수 없음: %s", networkCode)
 }
 
 // GetTagStruct **************************************************************************
@@ -443,7 +444,7 @@ func GetTagStruct(tagCode string) (Tag, error) {
 			return tag, nil
 		}
 	}
-	return Tag{}, fmt.Errorf("[pkg/common/config/config.go] [GetTagStruct()] 태그 코드에 해당하는 태그 구조체를 찾을 수 없음: %s", tagCode)
+	return Tag{}, fmt.Errorf("태그 코드에 해당하는 태그 구조체를 찾을 수 없음: %s", tagCode)
 }
 
 // ReadLoggerMasterConfig **********************************************************************
@@ -533,7 +534,7 @@ func GetTagByCode(tagCode string) (Tag, bool) {
 func toJSON(v interface{}) []byte {
 	bytes, err := json.Marshal(v)
 	if err != nil {
-		// log.Errorf("[pkg/common/config/config.go] [toJSON()] JSON 마샬링 오류: %v", err)
+		// log.Errorf("[pkg/common/sConfig/config.go] [toJSON()] JSON 마샬링 오류: %v", err)
 		return nil
 	}
 	return bytes
