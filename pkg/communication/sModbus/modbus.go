@@ -1,403 +1,232 @@
 package sModbus
 
 import (
+	"encoding/binary"
 	"fmt"
 	"github.com/goburrow/modbus"
 	"iotedge-master/pkg/common/sConfig"
 	"iotedge-master/pkg/common/sSystemLog"
-	"iotedge-master/pkg/common/sUtil/convert"
 	"iotedge-master/pkg/communication/sCommon"
+	"sort"
 	"strconv"
-	"sync"
 	"time"
 )
 
-type ModbusClientInfo struct {
-	Client  modbus.Client
-	Handler *modbus.TCPClientHandler // TCP 핸들러를 저장
+// DataBlock 구조체는 데이터 블록의 시작 주소와 끝 주소를 정의합니다.
+type DataBlock struct {
+	Start uint16
+	End   uint16
 }
 
-type Value struct {
-	Tag         sConfig.Tag
-	ScaledValue interface{}
-	Otime       string
+// Client 인터페이스는 Modbus 클라이언트의 기본 기능을 정의합니다.
+type Client interface {
+	ReadInputRegisters(address uint16, quantity uint16) ([]byte, error)
+	ReadHoldingRegisters(address uint16, quantity uint16) ([]byte, error)
 }
 
-type TagChangeListener func(tagName string, oldValue, newValue interface{})
-
-type TagState struct {
-	sConfig.Tag
-	Value interface{}
-}
-
-var (
-	CurrentTags        sync.Map // 변경됨
-	OldTags            sync.Map // 변경됨
-	ModbusClients      = make(map[string]ModbusClientInfo)
-	TagChangeListeners = make(map[string][]TagChangeListener)
-	mutex              sync.Mutex
-
-	reconnectStatusMap   = make(map[string]bool)
-	reconnectStatusMutex sync.Mutex
-)
-
-// NewModbusTCPClient ****************************************************************
-// ********** 기능		: 새로운 Modbus TCP 클라이언트를 생성하고 연결을 초기화합니다.
-// ********** INPUT		: network *sConfig.ModbusTCPNetwork - 연결할 Modbus TCP 네트워크의 설정 정보
-// ********** OUTPUT	: error - 연결 실패 시 반환되는 오류 정보
-// ********** 비고		: 이미 연결된 네트워크 코드가 있을 경우 오류를 반환합니다. 성공적으로 연결되면, 연결 정보를 ModbusClients 맵에 저장합니다.
-// ***********************************************************************************
-func NewModbusTCPClient(network *sConfig.ModbusTCPNetwork) error {
-	mutex.Lock()
-	defer mutex.Unlock()
-
-	if _, exists := ModbusClients[network.Code]; exists {
-		return fmt.Errorf("[pkg/communication/sModbus/sModbus.go] [NewModbusTCPClient()] 이미 '%s' 코드를 가진 모드버스 클라이언트 핸들러가 존재합니다", network.Code)
-	}
-
-	sSystemLog.Debugf("[pkg/communication/sModbus/sModbus.go] [NewModbusTCPClient()] Modbus TCP 클라이언트 생성 시도: %s", network.Code)
-
+// InitModbusClient 함수는 주어진 네트워크 설정을 사용하여 Modbus TCP 클라이언트를 초기화하고 연결합니다.
+func InitModbusClient(network *sConfig.ModbusTCPNetwork) (modbus.Client, error) {
+	// Modbus TCP 클라이언트 핸들러 설정
 	handler := modbus.NewTCPClientHandler(fmt.Sprintf("%s:%d", network.IP, network.Port))
-	handler.Timeout = time.Duration(network.Timeout) * time.Millisecond
-	handler.SlaveId = byte(network.SlaveID)
+	handler.Timeout = time.Duration(network.Timeout) * time.Millisecond // 네트워크 설정에서 지정한 타임아웃 적용
+	handler.SlaveId = byte(network.SlaveID)                             // 슬레이브 ID 설정
 
+	// 핸들러를 통한 연결 시도
 	err := handler.Connect()
 	if err != nil {
-		sSystemLog.Errorf("[pkg/communication/sModbus/sModbus.go] [NewModbusTCPClient()] Modbus 연결 실패: %s %v", network.Code, err)
-		return err
+		sSystemLog.Errorf("Modbus TCP 연결 실패: IP %s, Port %d, 오류: %v", network.IP, network.Port, err)
+		return nil, err
 	}
 
-	client := modbus.NewClient(handler)
-	ModbusClients[network.Code] = ModbusClientInfo{
-		Client:  client,
-		Handler: handler,
+	// 연결 성공 로그
+	sSystemLog.Infof("Modbus TCP 연결 성공: IP %s, Port %d", network.IP, network.Port)
+	return modbus.NewClient(handler), nil
+}
+
+// ReadAndProcessModbusData 함수는 Modbus에서 데이터를 읽고, 해당 데이터를 처리합니다.
+func ReadAndProcessModbusData(client Client, tags []sConfig.Tag, networkCode string) error {
+	dataBlocks := calculateDataBlocks(tags, networkCode) // 데이터 블록 계산
+
+	for _, block := range dataBlocks {
+		startAddress := block.Start
+		quantity := uint16(block.End - block.Start + 1)
+
+		var results []byte
+		var err error
+
+		// 주소 범위에 따라 적절한 Modbus 함수 호출
+		if startAddress >= 30000 && startAddress < 40000 {
+			results, err = client.ReadInputRegisters(startAddress-30001, quantity)
+		} else if startAddress >= 40000 && startAddress < 50000 {
+			// sSystemLog.Fmt("태그 데이터: 코드=%s, 시작_PLC=%v, 시작_TAG=%v, 길이=%v", networkCode, startAddress-40000, startAddress, quantity)
+
+			results, err = client.ReadHoldingRegisters(startAddress-40001, quantity)
+		} else {
+			sSystemLog.Warnf("잘못된 주소 범위: %v", startAddress)
+			sSystemLog.Fmt("잘못된 주소 범위: %v", startAddress)
+			continue
+		}
+
+		if err != nil {
+			sSystemLog.Errorf("Modbus 데이터 읽기 실패: %v, 주소 범위 %d-%d", err, startAddress, startAddress+quantity-1)
+			sSystemLog.Fmt("Modbus 데이터 읽기 실패: %v, 주소 범위 %d-%d", err, startAddress, startAddress+quantity-1)
+			return fmt.Errorf("Modbus 데이터 읽기 실패: %v", err)
+		}
+
+		// 읽은 데이터를 16비트 정수 배열로 변환
+		var results16 []uint16
+		for i := 0; i < len(results); i += 2 {
+			if i+1 < len(results) {
+				results16 = append(results16, binary.BigEndian.Uint16(results[i:i+2]))
+			}
+		}
+
+		// 태그 데이터와 맵핑
+		mapTagData(results16, tags, startAddress)
 	}
 
-	sSystemLog.Infof("[pkg/communication/sModbus/sModbus.go] [NewModbusTCPClient()] Modbus 서버 연결 성공: %s", network.Code)
 	return nil
 }
 
-// ReadModbusValue *******************************************************************
-// ********** 기능		: 지정된 네트워크 코드와 태그 정보를 사용하여 Modbus 값을 읽습니다.
-// ********** INPUT		: networkCode string - 읽기 작업을 수행할 네트워크의 코드
-// **********             tag sConfig.Tag - 읽을 태그의 정보
-// ********** OUTPUT	: interface{} - 읽은 데이터 값, error - 읽기 작업 중 발생한 오류
-// ********** 비고		: 태그 주소에 따라 적절한 Modbus 함수를 호출하여 데이터를 읽습니다. 데이터 타입 변환과 스케일링을 적용합니다.
-// ***********************************************************************************
-func ReadModbusValue(startTime string, networkCode string, tag sConfig.Tag) (Value, error) {
-	clientInfo, exists := ModbusClients[networkCode]
-	if !exists {
-		return Value{}, fmt.Errorf("[pkg/communication/sModbus/sModbus.go] [ReadModbusValue()] 클라이언트를 찾을 수 없습니다: %s", networkCode)
-	}
-
-	address, err := strconv.Atoi(tag.Address[1:])
-	if err != nil {
-		return Value{}, fmt.Errorf("[pkg/communication/sModbus/sModbus.go] [ReadModbusValue()] address conversion error: %v", err)
-	}
-	regType := tag.Address[:1]
-
-	var results []byte
-
-	switch regType {
-	case "3":
-		if tag.Type == "string" {
-			// 문자열의 경우, 각 문자를 16비트 레지스터로 읽습니다.
-			numRegisters := tag.Length / 2 // 각 문자는 2바이트로 표현됩니다.
-
-			results, err = clientInfo.Client.ReadInputRegisters(uint16(address-1), uint16(numRegisters))
-		} else {
-			results, err = clientInfo.Client.ReadInputRegisters(uint16(address-1), uint16(sCommon.GetRegisterLength(tag.Type)))
-		}
-	case "4":
-		if tag.Type == "string" {
-			// 문자열의 경우, 각 문자를 16비트 레지스터로 읽습니다.
-			numRegisters := tag.Length / 2 // 각 문자는 2바이트로 표현됩니다.
-			results, err = clientInfo.Client.ReadHoldingRegisters(uint16(address-1), uint16(numRegisters))
-		} else {
-			results, err = clientInfo.Client.ReadHoldingRegisters(uint16(address-1), uint16(sCommon.GetRegisterLength(tag.Type)))
-		}
-	default:
-		return Value{}, fmt.Errorf("[pkg/communication/sModbus/sModbus.go] [ReadModbusValue()] 지원되지 않는 주소 유형: %s", regType)
-	}
-
-	if err != nil {
-		return Value{}, err
-	}
-	// fmt.Println(results)
-	if tag.ByteSwap {
-		results, err = sCommon.SwapBytes(results)
+// mapTagData 함수는 16비트 결과 배열을 사용하여 각 태그 데이터와 맵핑합니다.
+func mapTagData(results16 []uint16, tags []sConfig.Tag, startAddress uint16) {
+	for _, tag := range tags {
+		tagAddressInt, err := strconv.Atoi(tag.Address)
 		if err != nil {
-			sSystemLog.Errorf("[pkg/communication/sModbus/sModbus.go] [WriteModbusValue()] 바이트 스왑 오류: %v", err.Error())
-		} else {
-			sSystemLog.Debugf("[pkg/communication/sModbus/sModbus.go] [WriteModbusValue()] 스왑된 데이터: %v", string(results))
-		}
-	}
-
-	if tag.Type == "string" {
-		value := string(results)
-		//fmt.Println(value)
-		return Value{
-			Tag:         tag,
-			ScaledValue: value,
-			Otime:       startTime,
-		}, nil
-	} else {
-		value, convertErr := sCommon.ConvertBytesToTagType(results, tag.Type)
-		if convertErr != nil {
-			return Value{}, convertErr
+			sSystemLog.Errorf("태그 주소 파싱 실패: 이름=%s, 주소=%s, 오류=%v", tag.Name, tag.Address, err)
+			sSystemLog.Fmt("태그 주소 파싱 실패: 이름=%s, 주소=%s, 오류=%v", tag.Name, tag.Address, err)
+			continue
 		}
 
+		// 주소 계산 시 -1을 적용하여 1 기반 주소를 0 기반으로 변환
+		addressOffset := tagAddressInt - int(startAddress)
+		if addressOffset < 0 || addressOffset >= len(results16) {
+			sSystemLog.Warnf("주소 범위 초과: 태그=%s, 주소=%d, 시작 주소=%d", tag.Name, tagAddressInt, startAddress)
+			// sSystemLog.Fmt("주소 범위 초과: 태그=%s, 주소=%d, 시작 주소=%d, OFF=%d", tag.Name, tagAddressInt, startAddress, addressOffset)
+			continue
+		}
+
+		// 필요한 바이트 수 계산
+		byteCount := getByteCountForType(tag.Type, int(tag.Length))
+		dataBytes := make([]byte, byteCount)
+
+		// 바이트 배열을 채우는 과정
+		for i := 0; i < byteCount/2; i++ {
+			if (addressOffset + i) < len(results16) {
+				binary.BigEndian.PutUint16(dataBytes[i*2:], results16[addressOffset+i])
+			}
+		}
+
+		// 필요에 따라 바이트 스왑 수행
+		if tag.ByteSwap {
+			swappedBytes, err := sCommon.SwapBytes(dataBytes)
+			if err != nil {
+				sSystemLog.Errorf("바이트 스왑 실패: %v", err)
+				sSystemLog.Fmt("바이트 스왑 실패: %v", err)
+				continue
+			}
+			dataBytes = swappedBytes
+		}
+
+		// 데이터 타입에 따라 변환
+		value, err := sCommon.ConvertBytesToTagType(dataBytes, tag.Type)
+		if err != nil {
+			sSystemLog.Errorf("데이터 변환 실패: 이름=%s, 주소=%s, 오류=%v", tag.Name, tag.Address, err)
+			sSystemLog.Fmt("데이터 변환 실패: 이름=%s, 주소=%s, 오류=%v", tag.Name, tag.Address, err)
+			continue
+		}
+
+		// 스케일링 적용
+		var scaledValue interface{} = value
 		if tag.Scaling {
-			value = sCommon.ApplyScaling(value, tag.Scale, tag.Offset)
+			scaledValue = sCommon.ApplyScaling(value, tag.Scale, tag.Offset)
 		}
-		//fmt.Println(value)
-		return Value{
-			Tag:         tag,
-			ScaledValue: value,
-			Otime:       startTime,
-		}, nil
+
+		// 결과 로그 출력
+		sSystemLog.Fmt("태그 데이터: 이름=%s, 타입=%s, 주소=%v, 값=%v, 스케일된 값=%v", tag.Name, tag.Type, tagAddressInt, value, scaledValue)
 	}
 }
 
-func WriteModbusStringValue(tagCode string, value string) error {
-	mutex.Lock()
-	// 태그 정보 조회
-	var targetTag sConfig.Tag
-	found := false
-	for _, tag := range sConfig.GlobalConfig.Tags {
-		if tag.Code == tagCode {
-			targetTag = tag
-			found = true
-			break
+// calculateDataBlocks 함수는 주어진 태그 배열에서 데이터 블록을 계산합니다.
+func calculateDataBlocks(tags []sConfig.Tag, networkCode string) []DataBlock {
+	var blocks []DataBlock
+	if len(tags) == 0 {
+		sSystemLog.Infof("태그 배열이 비어있습니다.")
+		return blocks
+	}
+
+	// 네트워크 코드에 해당하는 태그만 필터링
+	filteredTags := []sConfig.Tag{}
+	for _, tag := range tags {
+		if tag.ParentCode == networkCode {
+			filteredTags = append(filteredTags, tag)
 		}
 	}
-	mutex.Unlock()
 
-	if !found {
-		return fmt.Errorf("태그를 찾을 수 없습니다: %s", tagCode)
+	if len(filteredTags) == 0 {
+		sSystemLog.Infof("네트워크 코드 %s에 해당하는 태그가 없습니다.", networkCode)
+		return blocks
 	}
 
-	// 클라이언트 정보 조회
-	clientInfo, exists := ModbusClients[targetTag.ParentCode]
-	if !exists {
-		return fmt.Errorf("클라이언트를 찾을 수 없습니다: %s", targetTag.ParentCode)
-	}
+	// 주소 순으로 태그 정렬
+	sort.Slice(filteredTags, func(i, j int) bool {
+		addr1, _ := strconv.Atoi(filteredTags[i].Address)
+		addr2, _ := strconv.Atoi(filteredTags[j].Address)
+		return addr1 < addr2
+	})
 
-	address, err := strconv.Atoi(targetTag.Address[1:])
+	start := 0
+	end := 0
+	maxRegisterCount := 125
+	lastEndAddress := 0
 
-	if err != nil {
-		return fmt.Errorf("address conversion error: %v", err)
-	}
+	for i, tag := range filteredTags {
+		address, _ := strconv.Atoi(tag.Address)
+		endAddress := calculateTagEndAddress(address, tag)
 
-	regType := targetTag.Address[:1]
-
-	switch regType {
-	case "3", "4": // 3: Input Registers, 4: Holding Registers
-		// 데이터 변환 로직
-		data, convertErr := convert.StringToAsciiWord(value, targetTag.Length)
-		if convertErr != nil {
-			return fmt.Errorf("데이터 변환 오류: %v", convertErr)
-		}
-
-		var writeErr error
-		if regType == "4" { // Holding Registers에만 쓰기 가능
-			if targetTag.ByteSwap {
-				data, err = sCommon.SwapBytes(data)
-				if err != nil {
-					sSystemLog.Errorf("[pkg/communication/sModbus/sModbus.go] [WriteModbusValue()] 바이트 스왑 오류: %v", err)
-				} else {
-					sSystemLog.Infof("[pkg/communication/sModbus/sModbus.go] [WriteModbusValue()] 스왑된 데이터: %v", data)
-				}
+		if start == 0 {
+			start = address
+			end = endAddress
+		} else if address-lastEndAddress > 125 || endAddress-start+1 > maxRegisterCount {
+			blocks = append(blocks, DataBlock{Start: uint16(start), End: uint16(end)})
+			start = address
+			end = endAddress
+		} else if end < endAddress {
+			if endAddress-start+1 > maxRegisterCount {
+				blocks = append(blocks, DataBlock{Start: uint16(start), End: uint16(end)})
+				start = address
 			}
-
-			_, writeErr := clientInfo.Client.WriteMultipleRegisters(uint16(address-1), uint16(targetTag.Length)/2, data)
-			if writeErr != nil {
-				return fmt.Errorf("데이터 쓰기 오류: %v", writeErr)
-			}
-		} else {
-			return fmt.Errorf("읽기 전용 주소 타입: %s", regType)
+			end = endAddress
 		}
 
-		if writeErr != nil {
-			return fmt.Errorf("데이터 쓰기 오류: %v", writeErr)
+		lastEndAddress = endAddress
+
+		if i == len(filteredTags)-1 {
+			blocks = append(blocks, DataBlock{Start: uint16(start), End: uint16(end)})
 		}
-	default:
-		return fmt.Errorf("지원되지 않는 주소 타입: %s", regType)
 	}
 
-	sSystemLog.Infof("데이터 쓰기 완료 %s: %s", tagCode, value)
-	return nil
+	return blocks
 }
 
-// Reconnect ************************************************************************
-// ********** 기능		: 지정된 네트워크 코드에 대한 Modbus 연결을 다시 시도합니다.
-// ********** INPUT		: networkCode string - 재연결을 시도할 네트워크의 코드
-// ********** OUTPUT	: bool - 재연결 성공 여부, error - 재연결 시도 중 발생한 오류
-// ********** 비고		: 기존 연결 정보가 있으면 삭제하고, 지정된 네트워크 설정으로 새 연결을 시도합니다. 성공적으로 연결되면, 연결 정보를 ModbusClients 맵에 업데이트합니다.
-// ***********************************************************************************
-func Reconnect(networkCode string) (bool, error) {
-	reconnectStatusMutex.Lock()
-	if reconnectStatusMap[networkCode] {
-		// 이미 재연결 시도중인 경우
-		sSystemLog.Warnf("[pkg/communication/sModbus/sModbus.go] [Reconnect()] 이미 재연결 시도중입니다: %s", networkCode)
-		reconnectStatusMutex.Unlock()
-		return false, fmt.Errorf("네트워크 코드에 대해 이미 재연결이 진행 중입니다.: %s", networkCode)
-	}
-	// 연결 시도 상태를 true로 설정하여 진행 중임을 표시합니다.
-	reconnectStatusMap[networkCode] = true
-	reconnectStatusMutex.Unlock()
-
-	defer func() {
-		// 함수가 반환될 때 연결 시도 상태를 false로 설정합니다.
-		reconnectStatusMutex.Lock()
-		reconnectStatusMap[networkCode] = false
-		reconnectStatusMutex.Unlock()
-	}()
-
-	// 기존 연결 정보를 제거합니다.
-	reconnectStatusMutex.Lock()
-	delete(ModbusClients, networkCode)
-	reconnectStatusMutex.Unlock()
-
-	// 네트워크 설정을 가져옵니다.
-	networkStruct, err := sConfig.GetNetworkStruct(networkCode)
-	if err != nil {
-		sSystemLog.Errorf("[pkg/communication/sModbus/sModbus.go] [Reconnect()] 네트워크 구조체 조회 중 오류 발생: %v", err)
-		return false, err
-	}
-
-	// 네트워크 타입에 따라 적절한 연결 로직을 수행합니다.
-	switch network := networkStruct.(type) {
-	case *sConfig.ModbusTCPNetwork:
-		sSystemLog.Debugf("[pkg/communication/sModbus/sModbus.go] [Reconnect()] Modbus TCP 네트워크: %s", network.Name)
-
-		handler := modbus.NewTCPClientHandler(fmt.Sprintf("%s:%d", network.IP, network.Port))
-		handler.Timeout = time.Duration(network.Timeout) * time.Millisecond
-		handler.SlaveId = byte(network.SlaveID)
-
-		err := handler.Connect()
-		if err != nil {
-			sSystemLog.Errorf("[pkg/communication/sModbus/sModbus.go] [Reconnect()] Modbus 서버 연결 실패: %s", networkCode)
-			return false, err
-		}
-
-		client := modbus.NewClient(handler)
-		reconnectStatusMutex.Lock()
-		ModbusClients[networkCode] = ModbusClientInfo{
-			Client:  client,
-			Handler: handler,
-		}
-		reconnectStatusMutex.Unlock()
-	}
-
-	sSystemLog.Infof("[pkg/communication/sModbus/sModbus.go] [Reconnect()] Modbus 서버 연결 성공: %s", networkCode)
-	return true, nil
+// calculateTagEndAddress 함수는 주어진 시작 주소와 태그 정보를 기반으로 해당 태그의 끝 주소를 계산합니다.
+func calculateTagEndAddress(startAddress int, tag sConfig.Tag) int {
+	readLength := sCommon.GetRegisterLength(tag) // 태그 타입에 따라 필요한 레지스터 길이를 반환
+	return startAddress + readLength - 1
 }
 
-// CheckConnection *********************************************************************
-// ********** 기능    : 지정된 네트워크 코드에 해당하는 Modbus 클라이언트의 연결 상태를 확인합니다.
-// ********** INPUT   : networkCode - 연결 상태를 확인할 Modbus 네트워크의 고유 코드
-// ********** OUTPUT  : bool - 연결이 유효한 경우 true, 그렇지 않은 경우 false 반환
-// ********** 비고    : 이 함수는 네트워크 코드에 해당하는 Modbus 클라이언트가 존재하는지 확인하고,
-//   - 존재하는 경우 해당 클라이언트를 사용하여 Modbus 서버에 경량의 요청(예: 단일 레지스터 읽기)을 수행하여
-//   - 연결 상태를 검증합니다. 요청이 성공하면 연결이 유효한 것으로 간주하고 true를,
-//   - 실패하면 연결이 끊어진 것으로 간주하고 false를 반환합니다.
-//
-// ***************************************************************************************
-func CheckConnection(networkCode string) bool {
-	clientInfo, exists := ModbusClients[networkCode]
-	if !exists {
-		sSystemLog.Errorf("[pkg/communication/sModbus/sModbus.go] [CheckConnection()] 클라이언트를 찾을 수 없습니다: %s", networkCode)
-		return false
+// getByteCountForType 함수는 데이터 타입과 길이를 기반으로 필요한 바이트 수를 계산합니다.
+func getByteCountForType(dataType string, length int) int {
+	switch dataType {
+	case "int16", "uint16": // 16비트 정수 타입
+		return 2
+	case "int32", "uint32", "float": // 32비트 정수 또는 부동소수점 타입
+		return 4
+	case "double": // 64비트 부동소수점 타입
+		return 8
+	case "string": // 문자열 타입, 길이는 문자 수에 따라 결정
+		return length
+	default: // 기본적으로 2바이트를 가정
+		return 2
 	}
-
-	// 예시로, 레지스터 주소 0에서 단일 레지스터를 읽어보는 경량의 요청을 수행합니다.
-	// 실제 사용 시에는 적절한 주소와 길이를 선택해야 합니다.
-	_, err := clientInfo.Client.ReadHoldingRegisters(0, 1)
-	if err != nil {
-		// 요청 실패 시, 연결이 끊어진 것으로 간주합니다.
-		sSystemLog.Errorf("[pkg/communication/sModbus/sModbus.go] [CheckConnection()] 연결 확인 실패: %s, 오류: %v", networkCode, err)
-		return false
-	}
-
-	// 요청이 성공하면, 연결이 유효한 것으로 간주합니다.
-	return true
-}
-
-// UpdateTagDataInMemory **************************************************************************
-// ********** 기능    : 단일 태그 데이터를 메모리에 업데이트합니다.
-// ********** INPUT   : tag - 업데이트할 태그의 정보, newValue - 태그의 새로운 값
-// ********** OUTPUT  : 없음
-// ********** 비고    :
-//   - 태그의 값이 변경될 경우, 현재 상태를 OldTags에 저장하고 새로운 값을 CurrentTags에 업데이트합니다.
-//   - 태그 값이 변경되었을 때만 OldTags가 업데이트되며, 모든 변경 사항은 CurrentTags에 반영됩니다.
-//   - 태그 값의 변경 사항을 등록된 리스너들에게 알리기 위해 notifyTagChangeListeners 함수를 호출합니다.
-//   - 태그가 CurrentTags에 존재하지 않는 경우, 새로운 태그로 추가됩니다.
-//   - 함수는 태그의 고유 코드(tag.Code)를 사용하여 변경 사항을 리스너에게 알립니다.
-//
-// ***************************************************************************************************
-func UpdateTagDataInMemory(tag sConfig.Tag, newValue interface{}) {
-	tagCode := tag.Code
-
-	sSystemLog.Debugf("[pkg/communication/sModbus/sModbus.go] [UpdateTagDataInMemory()] 태그 데이터 메모리 업데이트 시작: %s", tagCode)
-
-	// CurrentTags에서 기존 태그 상태를 로드합니다.
-	value, ok := CurrentTags.Load(tagCode)
-	var oldValue interface{} // 이전 값을 저장할 변수
-
-	needToUpdate := !ok // 존재하지 않으면 업데이트 필요
-
-	// 존재하는 경우, 값 비교를 통해 업데이트 여부 결정
-	if ok {
-		current := value.(TagState) // Type assertion 필요
-		oldValue = current.Value    // oldValue에 이전 값을 저장합니다.
-
-		if current.Value != newValue {
-			needToUpdate = true
-		}
-	}
-	if needToUpdate {
-		if ok {
-			// 이전 값을 OldTags에 저장합니다.
-			// oldValue가 아닌 value를 저장하는 것은 value가 TagState 전체를 포함하고 있기 때문입니다.
-			OldTags.Store(tagCode, value)
-		}
-		// 새로운 값을 CurrentTags에 저장합니다.
-		CurrentTags.Store(tagCode, TagState{Tag: tag, Value: newValue})
-
-		// 변경 사항이 있을 경우 리스너에게 알림
-		if ok {
-			// oldValue는 태그가 존재할 때만 의미가 있으므로, ok가 true인 경우에만 notifyTagChangeListeners를 호출합니다.
-			notifyTagChangeListeners(tagCode, oldValue, newValue)
-		}
-		sSystemLog.Debugf("[pkg/communication/sModbus/sModbus.go] [UpdateTagDataInMemory()] 태그 %s의 값이 업데이트됨: %v -> %v", tagCode, oldValue, newValue)
-	} else {
-		sSystemLog.Debugf("[pkg/communication/sModbus/sModbus.go] [UpdateTagDataInMemory()] 태그 %s의 값에 변화 없음", tagCode)
-	}
-}
-
-// notifyTagChangeListeners ************************************************************************
-// ********** 기능    : 특정 태그 코드의 모든 리스너에게 태그 값 변경을 알립니다.
-// ********** INPUT   : tagCode - 변경 알림을 보낼 태그의 고유 코드, oldValue - 변경 전 태그의 값, newValue - 변경 후 태그의 새로운 값
-// ********** OUTPUT  : 없음
-// ********** 비고    : 이 함수는 태그의 값이 실제로 변경될 때 내부적으로 호출되어, 해당 태그 코드에 등록된 모든 리스너에게 변경 사항을 전달합니다.
-// ***************************************************************************************************
-func notifyTagChangeListeners(tagCode string, oldValue, newValue interface{}) {
-	sSystemLog.Debugf("[pkg/communication/sModbus/sModbus.go] [notifyTagChangeListeners()] 태그 %s의 변경 사항 리스너에게 알림: %v -> %v", tagCode, oldValue, newValue)
-	if listeners, exists := TagChangeListeners[tagCode]; exists {
-		for _, listener := range listeners {
-			listener(tagCode, oldValue, newValue)
-		}
-	}
-}
-
-// RegisterTagChangeListener ***********************************************************************
-// ********** 기능    : 특정 태그 코드에 대한 변경 리스너를 등록합니다.
-// ********** INPUT   : tagCode - 리스너를 등록할 태그의 고유 코드, listener - 태그 값이 변경될 때 호출될 콜백 함수
-// ********** OUTPUT  : 없음
-// ********** 비고    : 등록된 리스너는 태그의 값이 변경될 때마다 호출되어, 태그 값 변경에 대한 사용자 정의 작업을 수행할 수 있습니다.
-// ***************************************************************************************************
-func RegisterTagChangeListener(tagCode string, listener TagChangeListener) {
-	sSystemLog.Infof("[pkg/system/sScript/serverScript.go] [RegisterTagChangeListener()] 태그 %s에 대한 변경 리스너 등록", tagCode)
-	TagChangeListeners[tagCode] = append(TagChangeListeners[tagCode], listener)
 }

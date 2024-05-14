@@ -5,20 +5,29 @@ import (
 	"fmt"
 	"io/ioutil"
 	"iotedge-master/pkg/common/sSystemLog"
-	"sync"
-
-	// "iotedge-master/pkg/common/sSystemLog"
 	"net"
+	"sync"
+)
+
+var (
+	ConfigPaths = map[string]string{
+		"site":       "config/common/site.json",
+		"devices":    "config/communication/common/devices.json",
+		"networks":   "config/communication/common/networks.json",
+		"tags":       "config/communication/common/tags.json",
+		"sSystemLog": "config/systemLog.json",
+	}
 )
 
 type SiteConfig struct {
 	Name         string `json:"name"`
 	Code         string `json:"code"`
-	MqttUrl      string `json:"mqttUrl"`
-	MqttInterval int64  `json:"mqttInterval"`
-	MqttUseYN    bool   `json:"mqttUseYN"`
+	ServiceName  string `json:"serviceName"`
 	RestApiURL   string `json:"restApiURL"`
 	RestApiUseYN bool   `json:"restApiUseYN"`
+	MqttUrl      string `json:"mqttUrl"`
+	MqttInterval int    `json:"mqttInterval"`
+	MqttUseYN    bool   `json:"mqttUseYN"`
 	Mac          string `json:"mac"`
 }
 
@@ -28,27 +37,39 @@ type Device struct {
 	Enabled bool   `json:"enabled"`
 }
 
+type Network interface{}
+
 type ModbusTCPNetwork struct {
-	Name       string `json:"name"`
-	Code       string `json:"code"`
-	ParentCode string `json:"parentCode"`
-	Type       string `json:"type"`
-	IP         string `json:"ip"`
-	Port       int    `json:"port"`
-	SlaveID    int    `json:"slaveId"`
-	Interval   int    `json:"interval"`
-	Timeout    int    `json:"timeOut"`
+	Name         string `json:"name"`
+	Code         string `json:"code"`
+	ParentCode   string `json:"parentCode"`
+	Type         string `json:"type"`
+	IP           string `json:"ip"`
+	Port         int    `json:"port"`
+	MqttUrl      string `json:"mqttUrl"`
+	MqttInterval int    `json:"mqttInterval"`
+	MqttUseYN    bool   `json:"mqttUseYN"`
+	RestApiURL   string `json:"restApiURL"`
+	RestApiUseYN bool   `json:"restApiUseYN"`
+	SlaveID      int    `json:"slaveId"`
+	Interval     int    `json:"interval"`
+	Timeout      int    `json:"timeOut"`
 }
 
 type OPCUANetwork struct {
-	Name       string `json:"name"`
-	Code       string `json:"code"`
-	ParentCode string `json:"parentCode"`
-	Type       string `json:"type"`
-	IP         string `json:"ip"`
-	Port       int    `json:"port"`
-	Interval   int    `json:"interval"`
-	Timeout    int    `json:"timeOut"`
+	Name         string `json:"name"`
+	Code         string `json:"code"`
+	ParentCode   string `json:"parentCode"`
+	Type         string `json:"type"`
+	IP           string `json:"ip"`
+	Port         int    `json:"port"`
+	MqttUrl      string `json:"mqttUrl"`
+	MqttInterval int    `json:"mqttInterval"`
+	MqttUseYN    bool   `json:"mqttUseYN"`
+	RestApiURL   string `json:"restApiURL"`
+	RestApiUseYN bool   `json:"restApiUseYN"`
+	Interval     int    `json:"interval"`
+	Timeout      int    `json:"timeOut"`
 }
 
 type Tag struct {
@@ -64,7 +85,115 @@ type Tag struct {
 	ByteSwap   bool    `json:"byteSwap"`
 }
 
-type Network interface{}
+// 사이트 설정 파일을 읽고 로드합니다.
+func ReadSiteConfig() (*SiteConfig, error) {
+	filePath := ConfigPaths["site"]
+	fileData, err := ioutil.ReadFile(filePath)
+	if err != nil {
+		sSystemLog.Errorf("사이트 설정 파일 읽기 실패: %v", err)
+		return nil, err
+	}
+	var siteConfig SiteConfig
+	err = json.Unmarshal(fileData, &siteConfig)
+	if err != nil {
+		sSystemLog.Errorf("사이트 설정 JSON 언마샬링 실패: %v", err)
+		return nil, err
+	}
+	return &siteConfig, nil
+}
+
+// 장치 설정 파일을 읽고 디바이스 목록을 반환합니다.
+func ReadDevicesConfig(filename string) ([]Device, error) {
+	var devices []Device
+	bytes, err := ioutil.ReadFile(filename)
+	if err != nil {
+		sSystemLog.Errorf("장치 설정 파일 읽기 실패: %v", err)
+		return nil, err
+	}
+	err = json.Unmarshal(bytes, &devices)
+	if err != nil {
+		sSystemLog.Errorf("장치 설정 JSON 언마샬링 실패: %v", err)
+		return nil, err
+	}
+	return devices, nil
+}
+
+// 네트워크 설정 파일을 읽고 네트워크 목록을 반환합니다.
+func ReadNetworksConfig(filename string) ([]Network, error) {
+	bytes, err := ioutil.ReadFile(filename)
+	if err != nil {
+		sSystemLog.Errorf("네트워크 설정 파일 읽기 실패: %v", err)
+		return nil, err
+	}
+
+	var rawNetworks []map[string]interface{}
+	if err := json.Unmarshal(bytes, &rawNetworks); err != nil {
+		sSystemLog.Errorf("네트워크 설정 JSON 언마샬링 실패: %v", err)
+		return nil, err
+	}
+
+	var networks []Network
+	for _, rawNetwork := range rawNetworks {
+		networkType, ok := rawNetwork["type"].(string)
+		if !ok {
+			sSystemLog.Errorf("네트워크 유형 언마샬링 오류: %v", err)
+			continue
+		}
+
+		var network Network
+		switch networkType {
+		case "ModbusTCP":
+			network = &ModbusTCPNetwork{}
+		case "OPCUA":
+			network = &OPCUANetwork{}
+		default:
+			sSystemLog.Warnf("지원하지 않는 네트워크 유형: %s", networkType)
+			continue
+		}
+
+		if err := json.Unmarshal(toJSON(rawNetwork), &network); err != nil {
+			sSystemLog.Errorf("특정 네트워크 설정 언마샬링 실패: %v", err)
+			continue
+		}
+
+		networks = append(networks, network)
+	}
+
+	return networks, nil
+}
+
+func ReadTagsConfig(filePath string) ([]Tag, error) {
+	bytes, err := ioutil.ReadFile(filePath)
+	if err != nil {
+		// log.Errorf("[pkg/common/sConfig/config.go] [ReadTagsConfig()] 태그 설정 파일 읽기 오류: %s 파일: %v", filePath, err)
+		return nil, err
+	}
+
+	var tags []Tag
+	err = json.Unmarshal(bytes, &tags)
+	if err != nil {
+		// log.Errorf("[pkg/common/sConfig/config.go] [ReadTagsConfig()] 태그 JSON 언마샬링 오류: %s 파일: %v", filePath, err)
+		return nil, err
+	}
+
+	return tags, nil
+}
+
+func ReadFile(filePath string) ([]byte, error) {
+	return ioutil.ReadFile(filePath)
+}
+
+func WriteFile(filePath string, data []byte) error {
+	return ioutil.WriteFile(filePath, data, 0644)
+}
+
+// ######################################################################################################################################################################
+// ######################################################################################################################################################################
+// ######################################################################################################################################################################
+// ######################################################################################################################################################################
+// ######################################################################################################################################################################
+// ######################################################################################################################################################################
+// ######################################################################################################################################################################
 
 type LoggerMaster struct {
 	Name     string `json:"name"`
@@ -114,7 +243,7 @@ var configMutex sync.RWMutex
 var MACAddress string
 var GlobalConfig configData
 
-// InitGlobalConfig ***************************************************************************
+/*// InitGlobalConfig ***************************************************************************
 // ********** 기능		: 초기 설정 데이터 로드
 // ********** INPUT		: devicesFile, networksFile, tagsFile - 각각 디바이스, 네트워크, 태그 설정 파일의 경로
 // ********** OUTPUT	: *ConfigData, error - 설정 데이터 및 발생할 수 있는 오류
@@ -195,7 +324,7 @@ func InitGlobalConfig(siteFile, devicesFile, networksFile, tagsFile, loggerMaste
 		GlobalConfig.UsbSerialConfigs = usbSerialConfigs
 		sSystemLog.Fmt("USB 시리얼 설정 파일 로드 성공")
 	}
-}
+}*/
 
 // GetMACAddress ******************************************************************************
 // ********** 기능		: 시스템에서 활성 네트워크 인터페이스의 MAC 주소 검색
@@ -248,142 +377,12 @@ func GetSiteStruct() SiteConfig {
 	}
 }
 
-// ReadSiteConfig **********************************************************************
-// 기능     : 사이트 설정 파일 읽기
-// 입력     : filename - 사이트 설정 파일의 경로
-// 출력     : *SiteConfig, error - 로드된 사이트 설정 및 발생할 수 있는 오류
-// 비고     :
-//  1. 지정된 파일 경로에서 사이트 설정 파일을 읽습니다.
-//  2. 읽은 내용을 JSON 형태로 파싱하여 SiteConfig 구조체에 매핑합니다.
-//  3. SiteConfig의 Mac 값이 비어있는 경우, 시스템에서 MAC 주소를 조회하여 할당합니다.
-//  4. 변경된 SiteConfig가 있다면, 이를 다시 파일에 저장합니다.
-//     파일 저장 과정에서 오류가 발생할 경우, 오류 메시지를 출력하되 함수 실행은 계속됩니다.
-//
-// ***************************************************************************************
-func ReadSiteConfig(filename string) (*SiteConfig, error) {
-	var siteConfig SiteConfig
-	bytes, err := ioutil.ReadFile(filename)
-	if err != nil {
-		return nil, err
-	}
-	err = json.Unmarshal(bytes, &siteConfig)
-	if err != nil {
-		return nil, err
-	}
-
-	// SiteConfig의 Mac 값이 비어있는 경우, 시스템의 MAC 주소로 설정
-	if siteConfig.Mac == "" {
-		sSystemLog.Fmt("MAC 주소가 비어 있으므로 시스템에서 조회")
-		siteConfig.Mac = GetMACAddress()
-
-		// 변경된 SiteConfig를 다시 파일에 저장
-		updatedBytes, err := json.Marshal(siteConfig)
-		if err != nil {
-			sSystemLog.Fmt("사이트 설정 업데이트 중 JSON 마샬링 오류:", err)
-			// 여기서는 오류가 발생해도 반환하지 않고 로깅만 합니다.
-		} else {
-			if err := ioutil.WriteFile(filename, updatedBytes, 0644); err != nil {
-				sSystemLog.Fmt("사이트 설정 파일 업데이트 오류:", err)
-				// 여기서는 오류가 발생해도 반환하지 않고 로깅만 합니다.
-			} else {
-				sSystemLog.Fmt("사이트 설정 파일이 업데이트되었습니다.")
-			}
-		}
-	}
-
-	return &siteConfig, nil
-}
-
-// ReadDevicesConfig **************************************************************************
-// ********** 기능		: 디바이스 설정 파일 읽기
-// ********** INPUT		: filename - 디바이스 설정 파일의 경로
-// ********** OUTPUT	: []Device, error - 디바이스 설정 목록 및 발생할 수 있는 오류
-// ********** 비고		: 지정된 파일에서 디바이스 설정을 읽어서 []Device로 반환
-// ********************************************************************************************
-func ReadDevicesConfig(filename string) ([]Device, error) {
-	var devices []Device
-	bytes, err := ioutil.ReadFile(filename)
-	if err != nil {
-		return nil, err
-	}
-	err = json.Unmarshal(bytes, &devices)
-	if err != nil {
-		return nil, err
-	}
-	return devices, nil
-}
-
-// ReadNetworksConfig *************************************************************************
-// ********** 기능		: 네트워크 설정 파일 읽기
-// ********** INPUT		: filename - 네트워크 설정 파일의 경로
-// ********** OUTPUT	: []Network, error - 네트워크 설정 목록 및 발생할 수 있는 오류
-// ********** 비고		: 지정된 파일에서 네트워크 설정을 읽어서 다형성을 지원하는 []Network로 반환
-// ********************************************************************************************
-func ReadNetworksConfig(filename string) ([]Network, error) {
-	bytes, err := ioutil.ReadFile(filename)
-	if err != nil {
-		// log.Errorf("네트워크 설정 파일 읽기 오류 %s file: %v", filename, err)
-		return nil, err
-	}
-
-	var rawNetworks []map[string]interface{}
-	if err := json.Unmarshal(bytes, &rawNetworks); err != nil {
-		// log.Errorf("JSON 언마샬링 오류: %s 파일: %v", filename, err)
-		return nil, err
-	}
-
-	var networks []Network
-	for _, rawNetwork := range rawNetworks {
-		networkType, ok := rawNetwork["type"].(string)
-		if !ok {
-			sSystemLog.Fmt("네트워크 언마샬링 오류: %v", err)
-			continue
-		}
-
-		var network Network
-		switch networkType {
-		case "ModbusTCP":
-			network = &ModbusTCPNetwork{}
-		case "OPCUA":
-			network = &OPCUANetwork{}
-		default:
-			// log.Errorf("지원하지 않는 네트워크 타입: %s", networkType)
-			continue
-		}
-
-		if err := json.Unmarshal(toJSON(rawNetwork), &network); err != nil {
-			// log.Errorf("네트워크 언마샬링 오류: %v", err)
-			continue
-		}
-
-		networks = append(networks, network)
-	}
-
-	return networks, nil
-}
-
 // ReadTagsConfig *****************************************************************************
 // ********** 기능		: 태그 설정 파일 읽기
 // ********** INPUT		: filePath - 태그 설정 파일의 경로
 // ********** OUTPUT	: []Tag, error - 태그 설정 목록 및 발생할 수 있는 오류
 // ********** 비고		: 지정된 파일에서 태그 설정을 읽어서 []Tag로 반환
 // ********************************************************************************************
-func ReadTagsConfig(filePath string) ([]Tag, error) {
-	bytes, err := ioutil.ReadFile(filePath)
-	if err != nil {
-		// log.Errorf("[pkg/common/sConfig/config.go] [ReadTagsConfig()] 태그 설정 파일 읽기 오류: %s 파일: %v", filePath, err)
-		return nil, err
-	}
-
-	var tags []Tag
-	err = json.Unmarshal(bytes, &tags)
-	if err != nil {
-		// log.Errorf("[pkg/common/sConfig/config.go] [ReadTagsConfig()] 태그 JSON 언마샬링 오류: %s 파일: %v", filePath, err)
-		return nil, err
-	}
-
-	return tags, nil
-}
 
 // GetDeviceStruct ***********************************************************************
 // ********** 기능        : 코드를 사용하여 디바이스 구조체 데이터 조회

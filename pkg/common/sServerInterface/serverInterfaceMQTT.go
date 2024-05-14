@@ -3,6 +3,7 @@ package sServerInterface
 import (
 	"encoding/json"
 	"fmt"
+	"iotedge-master/pkg/common/sConfig"
 	"iotedge-master/pkg/common/sSystemLog"
 	"iotedge-master/pkg/communication/sMqtt"
 	"net"
@@ -16,7 +17,7 @@ func InitMQTT() {
 	sSystemLog.Infof("MQTT 서버 설정 시작")
 
 	configMutex.RLock()
-	siteConfig, err := readSiteConfig()
+	siteConfig, err := sConfig.ReadSiteConfig()
 	if err != nil {
 		sSystemLog.Errorf("설정 파일 읽기 실패: %v", err)
 		configMutex.RUnlock()
@@ -72,17 +73,17 @@ func getMacAddress() (string, error) {
 	return "", fmt.Errorf("no MAC address found")
 }
 
-func handleGetConfig(client mqtt.Client, msg mqtt.Message, siteConfig *SiteConfig) {
+func handleGetConfig(client mqtt.Client, msg mqtt.Message, siteConfig *sConfig.SiteConfig) {
 	// 테스트 토픽 : api/config/get/a0:ce:c8:f4:5d:57
 	// 요청 메시지 : devices
 
 	configType := string(msg.Payload())
-	configPath, ok := configPaths[configType]
+	configPath, ok := sConfig.ConfigPaths[configType]
 	if !ok {
 		sSystemLog.Fmt("잘못된 설정 유형 요청됨: %s", configType)
 		return
 	}
-	data, err := ReadFile(configPath)
+	data, err := sConfig.ReadFile(configPath)
 	if err != nil {
 		sSystemLog.Fmt("설정 파일을 읽지 못했습니다: %v", err)
 		return
@@ -117,7 +118,7 @@ func handleSetConfig(client mqtt.Client, msg mqtt.Message) {
 
 	sSystemLog.Fmt("처리중인 설정 유형: %s, MAC 주소: %s", configType, macAddress)
 
-	configPath, ok := configPaths[configType]
+	configPath, ok := sConfig.ConfigPaths[configType]
 	if !ok {
 		sSystemLog.Fmt("잘못된 설정 유형 요청됨: %s", configType)
 		return
@@ -129,7 +130,7 @@ func handleSetConfig(client mqtt.Client, msg mqtt.Message) {
 		return
 	}
 
-	if err := WriteFile(configPath, configData); err != nil {
+	if err := sConfig.WriteFile(configPath, configData); err != nil {
 		sSystemLog.Fmt("설정 파일 쓰기 실패: %v", err)
 		return
 	}
@@ -138,7 +139,7 @@ func handleSetConfig(client mqtt.Client, msg mqtt.Message) {
 	sMqtt.PublishMessage(client, fmt.Sprintf("api/config/updated/%s/%s", macAddress, configType), 0, "Updated successfully")
 }
 
-func sendSiteConfigViaMqtt(client mqtt.Client, siteConfig *SiteConfig) {
+func sendSiteConfigViaMqtt(client mqtt.Client, siteConfig *sConfig.SiteConfig) {
 	topicName := "site/configuration"
 	ticker := time.NewTicker(time.Duration(siteConfig.MqttInterval) * time.Millisecond)
 	defer ticker.Stop()

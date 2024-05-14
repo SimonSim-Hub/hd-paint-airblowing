@@ -1,9 +1,7 @@
 package sServerInterface
 
 import (
-	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"iotedge-master/pkg/common/sSystemLog"
 	"os/exec"
 	"strings"
@@ -12,48 +10,7 @@ import (
 
 var (
 	configMutex sync.RWMutex
-	configPaths = map[string]string{
-		"site":       "config/common/site.json",
-		"devices":    "config/communication/common/devices.json",
-		"networks":   "config/communication/common/networks.json",
-		"tags":       "config/communication/common/tags.json",
-		"sSystemLog": "config/systemLog.json",
-	}
 )
-
-type SiteConfig struct {
-	Name         string `json:"name"`
-	Code         string `json:"code"`
-	ServiceName  string `json:"serviceName"`
-	RestApiURL   string `json:"restApiURL"`
-	RestApiUseYN bool   `json:"restApiUseYN"`
-	MqttUrl      string `json:"mqttUrl"`
-	MqttInterval int    `json:"mqttInterval"`
-	MqttUseYN    bool   `json:"mqttUseYN"`
-	Mac          string `json:"mac"`
-}
-
-func ReadFile(filePath string) ([]byte, error) {
-	return ioutil.ReadFile(filePath)
-}
-
-func WriteFile(filePath string, data []byte) error {
-	return ioutil.WriteFile(filePath, data, 0644)
-}
-
-func readSiteConfig() (*SiteConfig, error) {
-	filePath := configPaths["site"]
-	fileData, err := ioutil.ReadFile(filePath)
-	if err != nil {
-		return nil, err
-	}
-	var siteConfig SiteConfig
-	err = json.Unmarshal(fileData, &siteConfig)
-	if err != nil {
-		return nil, err
-	}
-	return &siteConfig, nil
-}
 
 // RestartService 서비스 이름을 받아 OS에 맞게 서비스를 재시작합니다.
 func RestartService(serviceName string) {

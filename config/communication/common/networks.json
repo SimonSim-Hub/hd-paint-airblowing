@@ -1,13 +1,34 @@
 [
   {
-    "name": "modbusTCP_AA_502",
+    "name": "modbusTCP_AA_501",
     "code": "N000001",
     "parentCode": "D000001",
     "type": "ModbusTCP",
-    "ip": "192.168.10.20",
-    "port": 8000,
+    "ip": "localhost",
+    "port": 502,
+    "mqttUrl":"tcp://localhost:1883",
+    "mqttInterval":2000,
+    "mqttUseYN":true,
+    "restApiURL":"localhost:1001",
+    "restApiUseYN":true,
     "slaveId": 1,
-    "interval": 200,
+    "interval": 2000,
+    "timeOut": 1000
+  },
+  {
+    "name": "modbusTCP_AA_502",
+    "code": "N000002",
+    "parentCode": "D000001",
+    "type": "ModbusTCP",
+    "ip": "localhost",
+    "port": 502,
+    "mqttUrl":"tcp://localhost:1883",
+    "mqttInterval":2000,
+    "mqttUseYN":true,
+    "restApiURL":"localhost:1001",
+    "restApiUseYN":true,
+    "slaveId": 1,
+    "interval": 2000,
     "timeOut": 1000
   }
 ]

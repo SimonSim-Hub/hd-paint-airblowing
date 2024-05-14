@@ -7,17 +7,16 @@ import (
 
 // Init iotedge-master 프로그램 초기화
 func Init() {
-	// MQTT 서버 설정 시작
+	// MQTT 서비스 설정 설정 초기화
 	go sServerInterface.InitMQTT()
 
-	// REST API 서버 설정 시작
+	// REST API 서비스 설정 초기화
 	go sServerInterface.InitRESTAPI()
 
-	// 모니터링 초기화
+	// 태그 데이터 읽기 초기화
 	go sReadTagData.InitReadTagData()
 
 	/*
-
 		// 데이터 로깅 초기화
 		sSystemLog.Infof("데이터 로깅 초기화 시작")
 		sDataLogger.InitializeDataLogging()
