@@ -1,5 +1,5 @@
 {
-  "level": "debug",
+  "level": "info",
   "path": "logs",
   "Location": "Asia/Seoul",
   "maxSize": 10,

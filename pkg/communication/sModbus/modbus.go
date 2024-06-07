@@ -58,18 +58,14 @@ func ReadAndProcessModbusData(client Client, tags []sConfig.Tag, networkCode str
 		if startAddress >= 30000 && startAddress < 40000 {
 			results, err = client.ReadInputRegisters(startAddress-30001, quantity)
 		} else if startAddress >= 40000 && startAddress < 50000 {
-			// sSystemLog.Fmt("태그 데이터: 코드=%s, 시작_PLC=%v, 시작_TAG=%v, 길이=%v", networkCode, startAddress-40000, startAddress, quantity)
-
 			results, err = client.ReadHoldingRegisters(startAddress-40001, quantity)
 		} else {
 			sSystemLog.Warnf("잘못된 주소 범위: %v", startAddress)
-			sSystemLog.Fmt("잘못된 주소 범위: %v", startAddress)
 			continue
 		}
 
 		if err != nil {
 			sSystemLog.Errorf("Modbus 데이터 읽기 실패: %v, 주소 범위 %d-%d", err, startAddress, startAddress+quantity-1)
-			sSystemLog.Fmt("Modbus 데이터 읽기 실패: %v, 주소 범위 %d-%d", err, startAddress, startAddress+quantity-1)
 			return fmt.Errorf("Modbus 데이터 읽기 실패: %v", err)
 		}
 
@@ -94,15 +90,12 @@ func mapTagData(results16 []uint16, tags []sConfig.Tag, startAddress uint16) {
 		tagAddressInt, err := strconv.Atoi(tag.Address)
 		if err != nil {
 			sSystemLog.Errorf("태그 주소 파싱 실패: 이름=%s, 주소=%s, 오류=%v", tag.Name, tag.Address, err)
-			sSystemLog.Fmt("태그 주소 파싱 실패: 이름=%s, 주소=%s, 오류=%v", tag.Name, tag.Address, err)
 			continue
 		}
 
 		// 주소 계산 시 -1을 적용하여 1 기반 주소를 0 기반으로 변환
 		addressOffset := tagAddressInt - int(startAddress)
 		if addressOffset < 0 || addressOffset >= len(results16) {
-			sSystemLog.Warnf("주소 범위 초과: 태그=%s, 주소=%d, 시작 주소=%d", tag.Name, tagAddressInt, startAddress)
-			// sSystemLog.Fmt("주소 범위 초과: 태그=%s, 주소=%d, 시작 주소=%d, OFF=%d", tag.Name, tagAddressInt, startAddress, addressOffset)
 			continue
 		}
 
@@ -122,7 +115,6 @@ func mapTagData(results16 []uint16, tags []sConfig.Tag, startAddress uint16) {
 			swappedBytes, err := sCommon.SwapBytes(dataBytes)
 			if err != nil {
 				sSystemLog.Errorf("바이트 스왑 실패: %v", err)
-				sSystemLog.Fmt("바이트 스왑 실패: %v", err)
 				continue
 			}
 			dataBytes = swappedBytes
@@ -132,7 +124,6 @@ func mapTagData(results16 []uint16, tags []sConfig.Tag, startAddress uint16) {
 		value, err := sCommon.ConvertBytesToTagType(dataBytes, tag.Type)
 		if err != nil {
 			sSystemLog.Errorf("데이터 변환 실패: 이름=%s, 주소=%s, 오류=%v", tag.Name, tag.Address, err)
-			sSystemLog.Fmt("데이터 변환 실패: 이름=%s, 주소=%s, 오류=%v", tag.Name, tag.Address, err)
 			continue
 		}
 
@@ -142,8 +133,14 @@ func mapTagData(results16 []uint16, tags []sConfig.Tag, startAddress uint16) {
 			scaledValue = sCommon.ApplyScaling(value, tag.Scale, tag.Offset)
 		}
 
+		// TagData 구조체를 생성하고 sync.Map에 저장
+		sCommon.CurrentTagDataMap.Store(tag.Code, sCommon.TagData{
+			TagInfo: tag,
+			Value:   scaledValue,
+		})
+
 		// 결과 로그 출력
-		sSystemLog.Fmt("태그 데이터: 이름=%s, 타입=%s, 주소=%v, 값=%v, 스케일된 값=%v", tag.Name, tag.Type, tagAddressInt, value, scaledValue)
+		sSystemLog.Debugf("태그 데이터: 이름=%s, 타입=%s, 주소=%v, 값=%v, 스케일된 값=%v", tag.Name, tag.Type, tagAddressInt, value, scaledValue)
 	}
 }
 

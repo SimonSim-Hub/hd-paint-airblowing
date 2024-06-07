@@ -8,8 +8,16 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf16"
 )
+
+var CurrentTagDataMap sync.Map
+
+type TagData struct {
+	TagInfo sConfig.Tag
+	Value   interface{}
+}
 
 // GetRegisterLength 주어진 태그 타입에 따른 레지스터 길이를 반환합니다.
 func GetRegisterLength(tag sConfig.Tag) int {

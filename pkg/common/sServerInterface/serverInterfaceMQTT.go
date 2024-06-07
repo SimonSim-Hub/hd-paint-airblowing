@@ -6,7 +6,6 @@ import (
 	"iotedge-master/pkg/common/sConfig"
 	"iotedge-master/pkg/common/sSystemLog"
 	"iotedge-master/pkg/communication/sMqtt"
-	"net"
 	"strings"
 	"time"
 
@@ -36,7 +35,7 @@ func InitMQTT() {
 		return
 	}
 
-	macAddress, err := getMacAddress()
+	macAddress, err := sConfig.GetMacAddress()
 	if err != nil {
 		sSystemLog.Errorf("MAC 주소 가져오기 실패: %v", err)
 		return
@@ -59,20 +58,6 @@ func InitMQTT() {
 	sSystemLog.Infof("MQTT 서버 설정 완료")
 }
 
-func getMacAddress() (string, error) {
-	interfaces, err := net.Interfaces()
-	if err != nil {
-		return "", err
-	}
-	for _, interf := range interfaces {
-		if mac := interf.HardwareAddr; len(mac) > 0 {
-			sSystemLog.Fmt("MAC Address: %s", mac.String())
-			return mac.String(), nil
-		}
-	}
-	return "", fmt.Errorf("no MAC address found")
-}
-
 func handleGetConfig(client mqtt.Client, msg mqtt.Message, siteConfig *sConfig.SiteConfig) {
 	// 테스트 토픽 : api/config/get/a0:ce:c8:f4:5d:57
 	// 요청 메시지 : devices
@@ -89,7 +74,7 @@ func handleGetConfig(client mqtt.Client, msg mqtt.Message, siteConfig *sConfig.S
 		return
 	}
 
-	macAddress, err := getMacAddress()
+	macAddress, err := sConfig.GetMacAddress()
 	if err != nil {
 		sSystemLog.Fmt("MAC 주소를 가져오는데 실패하였습니다: %v", err)
 		return

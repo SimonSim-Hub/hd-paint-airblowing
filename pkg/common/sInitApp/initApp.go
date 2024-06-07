@@ -3,6 +3,8 @@ package sInitApp
 import (
 	"iotedge-master/pkg/common/sServerInterface"
 	"iotedge-master/pkg/data/sReadTagData"
+	"iotedge-master/pkg/system/sDataLogger"
+	"iotedge-master/pkg/system/sScript"
 )
 
 // Init iotedge-master 프로그램 초기화
@@ -16,16 +18,13 @@ func Init() {
 	// 태그 데이터 읽기 초기화
 	go sReadTagData.InitReadTagData()
 
+	// 서버 스크립트 초기화
+	go sScript.InitServerScript()
+
+	// 데이터 로깅 초기화
+	go sDataLogger.InitDataLogging()
+
 	/*
-		// 데이터 로깅 초기화
-		sSystemLog.Infof("데이터 로깅 초기화 시작")
-		sDataLogger.InitializeDataLogging()
-		sSystemLog.Infof("데이터 로깅 초기화 시작")
-
-		sSystemLog.Infof("서버 스크립트 초기화 시작")
-		sScript.InitServerScript()
-		sSystemLog.Infof("서버 스크립트 초기화 성공")
-
 		sSystemLog.Infof("Usb Serial 초기화 시작")
 		sUsbSerial.UsbSerialInit()
 		sSystemLog.Infof("Usb Serial 초기화 성공")
