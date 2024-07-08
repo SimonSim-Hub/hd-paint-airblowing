@@ -501,7 +501,7 @@
     "parentCode": "LM00002",
     "tagCode": "T000072",
     "alarmUseYN":true,
-    "alarmType":"u"
+    "alarmType":"ud"
   },
   {
     "code": "LL00073",

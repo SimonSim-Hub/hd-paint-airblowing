@@ -29,71 +29,76 @@ func InitAlarm() {
 
 	// 알람 설정 파일을 읽습니다.
 	alarmConfig, err := sConfig.ReadAlarmConfig()
-	if err != nil || len(alarmConfig) == 0 {
-		if err != nil {
-			sSystemLog.Errorf("알람 설정 파일 읽기 실패: %v", err)
-		} else {
-			sSystemLog.Warnf("알람 설정 파일이 비어 있습니다.")
-		}
-		sSystemLog.Warnf("모든 알람 설정 정보를 다시 만듭니다.")
-		alarmConfig = CheckAndAddAllAlarms(loggerListConfig)
+	if err != nil {
+		sSystemLog.Errorf("알람 설정 파일 읽기 실패: %v", err)
+		return
 	}
 
+	if len(alarmConfig) == 0 {
+		sSystemLog.Warnf("알람 설정 파일이 비어 있습니다.")
+		sSystemLog.Warnf("모든 알람 설정 정보를 다시 만듭니다.")
+	}
+
+	// 알람 설정 파일에 기반하여 알람 항목을 업데이트합니다.
+	updatedAlarmConfig := CheckAndAddAllAlarms(loggerListConfig, alarmConfig)
+
 	// 업데이트된 알람 설정을 파일에 씁니다.
-	err = sConfig.WriteAlarmConfig(alarmConfig)
+	err = sConfig.WriteAlarmConfig(updatedAlarmConfig)
 	if err != nil {
 		sSystemLog.Errorf("알람 설정 파일 쓰기 실패: %v", err)
 		return
 	}
 
-	if len(alarmConfig) > 0 {
-		sSystemLog.Fmt("aaa")
+	if len(updatedAlarmConfig) > 0 {
+		// 로거 컨피그를 읽어 테이블을 생성하는 함수 호출
+		initializePostgresAlarmTable()
 	}
-
-	// 로거 컨피그를 읽어 테이블을 생성하는 함수 호출
-	initializePostgresAlarmTable()
 
 	sSystemLog.Infof("알람 리스트 초기화가 완료되었습니다.")
 }
 
 // CheckAndAddAllAlarms 모든 태그를 기반으로 알람 설정을 만듭니다.
-func CheckAndAddAllAlarms(loggerListConfig []sConfig.LoggerList) []sConfig.Alarm {
-	var alarms []sConfig.Alarm
-	for _, tag := range loggerListConfig {
-		if tag.AlarmUseYN {
-			switch tag.AlarmType {
+func CheckAndAddAllAlarms(loggerListConfig []sConfig.LoggerList, alarmConfig []sConfig.Alarm) []sConfig.Alarm {
+	existingAlarms := make(map[string]sConfig.Alarm)
+	for _, alarm := range alarmConfig {
+		key := alarm.ParentCode + "_" + alarm.Type
+		existingAlarms[key] = alarm
+	}
+
+	for _, logger := range loggerListConfig {
+		if logger.AlarmUseYN {
+			switch logger.AlarmType {
 			case "u":
-				alarms = CheckAndAddAlarm(tag.Code, "uw", alarms)
-				alarms = CheckAndAddAlarm(tag.Code, "ua", alarms)
+				alarmConfig = CheckAndAddAlarm(logger.Code, "uw", alarmConfig, existingAlarms)
+				alarmConfig = CheckAndAddAlarm(logger.Code, "ua", alarmConfig, existingAlarms)
 			case "d":
-				alarms = CheckAndAddAlarm(tag.Code, "dw", alarms)
-				alarms = CheckAndAddAlarm(tag.Code, "da", alarms)
+				alarmConfig = CheckAndAddAlarm(logger.Code, "dw", alarmConfig, existingAlarms)
+				alarmConfig = CheckAndAddAlarm(logger.Code, "da", alarmConfig, existingAlarms)
 			case "ud":
-				alarms = CheckAndAddAlarm(tag.Code, "uw", alarms)
-				alarms = CheckAndAddAlarm(tag.Code, "dw", alarms)
-				alarms = CheckAndAddAlarm(tag.Code, "ua", alarms)
-				alarms = CheckAndAddAlarm(tag.Code, "da", alarms)
+				alarmConfig = CheckAndAddAlarm(logger.Code, "uw", alarmConfig, existingAlarms)
+				alarmConfig = CheckAndAddAlarm(logger.Code, "dw", alarmConfig, existingAlarms)
+				alarmConfig = CheckAndAddAlarm(logger.Code, "ua", alarmConfig, existingAlarms)
+				alarmConfig = CheckAndAddAlarm(logger.Code, "da", alarmConfig, existingAlarms)
 			}
 		}
 	}
-	return alarms
+
+	return alarmConfig
 }
 
 // CheckAndAddAlarm 알람 목록에 해당 알람이 없으면 추가합니다.
-func CheckAndAddAlarm(parentCode, alarmType string, alarms []sConfig.Alarm) []sConfig.Alarm {
-	for _, alarm := range alarms {
-		if alarm.ParentCode == parentCode && alarm.Type == alarmType {
-			// 이미 알람이 존재하므로 추가하지 않습니다.
-			return alarms
+func CheckAndAddAlarm(parentCode, alarmType string, alarms []sConfig.Alarm, existingAlarms map[string]sConfig.Alarm) []sConfig.Alarm {
+	key := parentCode + "_" + alarmType
+	if _, exists := existingAlarms[key]; !exists {
+		newAlarm := sConfig.Alarm{
+			ParentCode: parentCode,
+			Type:       alarmType,
+			Value:      -9999, // 기본값
 		}
+		alarms = append(alarms, newAlarm)
+		existingAlarms[key] = newAlarm
 	}
-	// 알람이 존재하지 않으므로 추가합니다.
-	newAlarm := sConfig.Alarm{
-		ParentCode: parentCode,
-		Type:       alarmType,
-		Value:      -9999, // 기본값
-	}
-	return append(alarms, newAlarm)
+	return alarms
 }
 
 // initializePostgresAlarmTable PostgreSQL에 알람 테이블을 생성합니다.

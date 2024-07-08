@@ -2,21 +2,31 @@
   {
     "parentCode": "LL00068",
     "type": "uw",
-    "value": 0.15
+    "value": -9999
   },
   {
     "parentCode": "LL00068",
+    "type": "ua",
+    "value": -9999
+  },
+  {
+    "parentCode": "LL00072",
+    "type": "uw",
+    "value": 0.15
+  },
+  {
+    "parentCode": "LL00072",
     "type": "ua",
     "value": 0.2
   },
   {
     "parentCode": "LL00072",
-    "type": "uw",
-    "value": 0.12
+    "type": "dw",
+    "value": -9999
   },
   {
     "parentCode": "LL00072",
-    "type": "ua",
-    "value": 0.22
+    "type": "da",
+    "value": -9999
   }
 ]

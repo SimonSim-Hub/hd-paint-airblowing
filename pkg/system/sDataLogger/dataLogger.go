@@ -276,9 +276,8 @@ func handlePeriodicLogging(siteConfig *sConfig.SiteConfig, macAddress string, lo
 					}
 
 					alarmTriggered, updatedAlarmData := checkAlarmData(alarmData)
-					sSystemLog.Fmt("%s", updatedAlarmData)
+
 					if alarmTriggered {
-						sSystemLog.Fmt("알람 데이터: %+v", updatedAlarmData)
 						insertAlarmData(siteConfig, macAddress, loggerMaster, db, oTime, updatedAlarmData)
 					}
 				}
@@ -326,7 +325,7 @@ func insertAlarmData(siteConfig *sConfig.SiteConfig, macAddress string, loggerMa
 		if err := tx.Commit(); err != nil {
 			sSystemLog.Errorf("트랜잭션을 커밋하지 못했습니다: %v", err)
 		} else {
-			sSystemLog.Fmt("알람 데이터가 테이블에 성공적으로 삽입됨 '%s'.", loggerMaster.Table)
+			sSystemLog.Debugf("알람 데이터가 테이블에 성공적으로 삽입됨 '%s'.", loggerMaster.Table)
 		}
 	case "MSSQL":
 		// MSSQL 연결 로직 (예시로는 포함되지 않음)
@@ -409,7 +408,6 @@ func insertBatchData(siteConfig *sConfig.SiteConfig, macAddress string, loggerMa
 		defer stmt.Close()
 
 		for _, data := range batch {
-			// fmt.Printf("OTIME : %s    TAG_NAME : %s    VALUE : %s\n", oTime, data.TagName, convert.CleanInterface(data.Value))
 			_, err := stmt.Exec(oTime, siteConfig.Code, siteConfig.Name, macAddress, data.TagCode, data.TagName, convert.CleanInterface(data.Value))
 			if err != nil {
 				sSystemLog.Errorf("배치 저장을 실행하지 못했습니다: %v", err)
@@ -422,7 +420,6 @@ func insertBatchData(siteConfig *sConfig.SiteConfig, macAddress string, loggerMa
 			sSystemLog.Errorf("트랜잭션을 커밋하지 못했습니다: %v", err)
 		} else {
 			sSystemLog.Debugf("배치 데이터가 테이블에 성공적으로 삽입됨 '%s'. Batch size: %d", loggerMaster.Table, len(batch))
-			// sSystemLog.Fmt("배치 데이터가 테이블에 성공적으로 삽입됨 '%s'. Batch size: %d", loggerMaster.Table, len(batch))
 		}
 	case "MSSQL":
 		// MSSQL 연결 로직 (예시로는 포함되지 않음)
