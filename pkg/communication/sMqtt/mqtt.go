@@ -31,7 +31,19 @@ func ConnectMQTT(brokerURL string, clientID string, useAuth bool, username strin
 	if token := client.Connect(); token.Wait() && token.Error() != nil {
 		errMsg := fmt.Sprintf("MQTT 브로커에 대한 초기 연결 실패: %v", token.Error())
 		sSystemLog.Errorf(errMsg)
-		return nil, token.Error()
+
+		// 재연결 로직 추가
+		for {
+			sSystemLog.Debugf("재연결 시도...")
+			token := client.Connect()
+			if token.Wait() && token.Error() == nil {
+				sSystemLog.Infof("MQTT 브로커 '%s'에 성공적으로 재연결되었습니다.", brokerURL)
+				return client, nil
+			} else {
+				sSystemLog.Errorf("재연결 실패: %v", token.Error())
+			}
+			time.Sleep(10 * time.Second) // 재연결 시도 간의 대기 시간
+		}
 	}
 
 	sSystemLog.Infof("MQTT 브로커 '%s'에 성공적으로 연결되었습니다.", brokerURL)

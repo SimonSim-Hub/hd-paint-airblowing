@@ -1,11 +1,11 @@
 [
   {
-    "name": "TAG_DATA_LOGGER_INTERVAL",
+    "name": "TAG_DATA_LOGGER_CHANGED",
     "code": "LM00001",
-    "mode": "Periodic",
-    "interval": 1000,
+    "mode": "ValueChanged",
+    "interval": 0,
     "type": "PostgreSQL",
-    "table": "iotedge_master_test_interval",
+    "table": "iotedge_master_test_changed",
     "server": "127.0.0.1",
     "port": "5432",
     "database": "postgres",
@@ -16,9 +16,9 @@
   },
   {
   "name": "TAG_DATA_LOGGER_INTERVAL",
-  "code": "LM00002",
+  "code": "LM00002", 
   "mode": "Periodic",
-  "interval": 1000,
+  "interval": 2000,
   "type": "PostgreSQL",
   "table": "iotedge_master_test_interval",
   "server": "127.0.0.1",

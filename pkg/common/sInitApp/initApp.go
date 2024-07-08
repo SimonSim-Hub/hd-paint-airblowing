@@ -3,6 +3,7 @@ package sInitApp
 import (
 	"iotedge-master/pkg/common/sServerInterface"
 	"iotedge-master/pkg/data/sReadTagData"
+	"iotedge-master/pkg/system/sAlarm"
 	"iotedge-master/pkg/system/sDataLogger"
 	"iotedge-master/pkg/system/sScript"
 )
@@ -24,10 +25,8 @@ func Init() {
 	// 데이터 로깅 초기화
 	go sDataLogger.InitDataLogging()
 
-	/*
-		sSystemLog.Infof("Usb Serial 초기화 시작")
-		sUsbSerial.UsbSerialInit()
-		sSystemLog.Infof("Usb Serial 초기화 성공")
-	*/
+	// 알람 리스트 초기화
+	go sAlarm.InitAlarm()
+
 	select {}
 }

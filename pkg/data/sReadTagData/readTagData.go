@@ -49,11 +49,6 @@ func InitReadTagData() {
 
 // monitorModbusTCPSettings 함수는 Modbus TCP 네트워크의 태그 데이터를 읽습니다.
 func monitorModbusTCPSettings(network *sConfig.ModbusTCPNetwork) {
-	if !network.RestApiUseYN {
-		sSystemLog.Infof("%s 네트워크 사용 설정이 비활성화됨", network.Name)
-		return
-	}
-
 	var client modbus.Client
 	var err error
 
@@ -73,7 +68,7 @@ func monitorModbusTCPSettings(network *sConfig.ModbusTCPNetwork) {
 	ticker := time.NewTicker(time.Duration(network.Interval) * time.Millisecond)
 	defer ticker.Stop()
 
-	tags, err := sConfig.ReadTagsConfig("config/communication/common/tags.json")
+	tags, err := sConfig.ReadTagsConfig()
 	if err != nil {
 		sSystemLog.Errorf("태그 정보 로드 실패: %v", err)
 		return
@@ -96,7 +91,7 @@ func monitorOPCUASettings(network *sConfig.OPCUANetwork) {
 	ticker := time.NewTicker(time.Duration(network.Interval) * time.Millisecond)
 	defer ticker.Stop()
 
-	tags, err := sConfig.ReadTagsConfig("config/communication/common/tags.json")
+	tags, err := sConfig.ReadTagsConfig()
 	if err != nil {
 		sSystemLog.Errorf("태그 정보 로드 실패: %v", err)
 		return

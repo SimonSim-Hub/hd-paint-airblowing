@@ -5,17 +5,18 @@ import (
 	"io/ioutil"
 	"iotedge-master/pkg/common/sSystemLog"
 	"net"
-	"sync"
 )
 
 var (
-	configMutex sync.RWMutex
 	ConfigPaths = map[string]string{
-		"site":       "config/common/site.json",
-		"devices":    "config/communication/common/devices.json",
-		"networks":   "config/communication/common/networks.json",
-		"tags":       "config/communication/common/tags.json",
-		"sSystemLog": "config/systemLog.json",
+		"site":         "config/common/site.json",
+		"devices":      "config/communication/common/devices.json",
+		"networks":     "config/communication/common/networks.json",
+		"tags":         "config/communication/common/tags.json",
+		"alarm":        "config/system/alarm/alarm.json",
+		"loggerMaster": "config/system/dataLogger/loggerMaster.json",
+		"loggerList":   "config/system/dataLogger/loggerList.json",
+		"sSystemLog":   "config/systemLog.json",
 	}
 )
 
@@ -84,6 +85,13 @@ type Tag struct {
 	ByteSwap   bool    `json:"byteSwap"`
 }
 
+// Alarm 구조체 정의
+type Alarm struct {
+	ParentCode string  `json:"parentCode"`
+	Type       string  `json:"type"`
+	Value      float64 `json:"value"`
+}
+
 type LoggerMaster struct {
 	Name     string `json:"name"`
 	Code     string `json:"code"`
@@ -104,6 +112,8 @@ type LoggerList struct {
 	Code       string `json:"code"`
 	ParentCode string `json:"parentCode"`
 	TagCode    string `json:"tagCode"`
+	AlarmUseYN bool   `json:"alarmUseYN"`
+	AlarmType  string `json:"alarmType"`
 }
 
 // ReadSiteConfig 사이트 설정 파일을 읽고 로드합니다.
@@ -183,7 +193,8 @@ func ReadNetworksConfig(filePath string) ([]Network, error) {
 	return networks, nil
 }
 
-func ReadTagsConfig(filePath string) ([]Tag, error) {
+func ReadTagsConfig() ([]Tag, error) {
+	filePath := ConfigPaths["tags"]
 	bytes, err := ioutil.ReadFile(filePath)
 	if err != nil {
 		// log.Errorf("[pkg/common/sConfig/config.go] [ReadTagsConfig()] 태그 설정 파일 읽기 오류: %s 파일: %v", filePath, err)
@@ -203,7 +214,7 @@ func ReadTagsConfig(filePath string) ([]Tag, error) {
 // GetTagStructByCode 주어진 태그 코드에 해당하는 태그 정보를 조회합니다.
 func GetTagStructByCode(filePath, tagCode string) (Tag, bool) {
 	// 태그 설정 파일 읽기
-	tags, err := ReadTagsConfig(filePath)
+	tags, err := ReadTagsConfig()
 	if err != nil {
 		sSystemLog.Errorf("태그 설정 파일 읽기 오류: %s 파일: %v", filePath, err)
 		return Tag{}, false
@@ -218,8 +229,68 @@ func GetTagStructByCode(filePath, tagCode string) (Tag, bool) {
 	return Tag{}, false // 태그를 찾지 못한 경우
 }
 
+// ReadAlarmConfig 알람 설정 파일을 읽어들입니다.
+func ReadAlarmConfig() ([]Alarm, error) {
+	filePath := ConfigPaths["alarm"]
+	bytes, err := ioutil.ReadFile(filePath)
+	if err != nil {
+		sSystemLog.Errorf("알람 설정 파일 읽기 실패: %v", err)
+		return nil, err
+	}
+
+	var alarms []Alarm
+	err = json.Unmarshal(bytes, &alarms)
+	if err != nil {
+		sSystemLog.Errorf("알람 설정 JSON 언마샬링 실패: %v", err)
+		return nil, err
+	}
+
+	return alarms, nil
+}
+
+// WriteAlarmConfig 알람 설정을 파일에 씁니다.
+func WriteAlarmConfig(alarms []Alarm) error {
+	filePath := ConfigPaths["alarm"]
+	data, err := json.MarshalIndent(alarms, "", "  ")
+	if err != nil {
+		sSystemLog.Errorf("알람 설정 JSON 마샬링 실패: %v", err)
+		return err
+	}
+	err = ioutil.WriteFile(filePath, data, 0644)
+	if err != nil {
+		sSystemLog.Errorf("알람 설정 파일 쓰기 실패: %v", err)
+		return err
+	}
+	return nil
+}
+
+// GetAlarmsByParentCode 주어진 parentCode에 해당하는 알람 정보를 조회합니다.
+func GetAlarmsByParentCode(parentCode string) ([]Alarm, bool) {
+	// 알람 설정 파일 읽기
+	alarms, err := ReadAlarmConfig()
+	if err != nil {
+		sSystemLog.Errorf("알람 설정 파일 읽기 오류: %v", err)
+		return nil, false
+	}
+
+	// parentCode로 알람 정보 검색
+	var filteredAlarms []Alarm
+	for _, alarm := range alarms {
+		if alarm.ParentCode == parentCode {
+			filteredAlarms = append(filteredAlarms, alarm)
+		}
+	}
+
+	if len(filteredAlarms) == 0 {
+		return nil, false // 알람을 찾지 못한 경우
+	}
+
+	return filteredAlarms, true
+}
+
 // ReadLoggerMasterConfig 로거 마스터 설정 파일을 읽어들입니다.
-func ReadLoggerMasterConfig(filePath string) ([]LoggerMaster, error) {
+func ReadLoggerMasterConfig() ([]LoggerMaster, error) {
+	filePath := ConfigPaths["loggerMaster"]
 	var loggerMaster []LoggerMaster
 	bytes, err := ioutil.ReadFile(filePath)
 	if err != nil {
@@ -233,7 +304,8 @@ func ReadLoggerMasterConfig(filePath string) ([]LoggerMaster, error) {
 }
 
 // ReadLoggerListConfig 로거 리스트 설정 파일을 읽어들입니다.
-func ReadLoggerListConfig(filePath string) ([]LoggerList, error) {
+func ReadLoggerListConfig() ([]LoggerList, error) {
+	filePath := ConfigPaths["loggerList"]
 	var loggerList []LoggerList
 	bytes, err := ioutil.ReadFile(filePath)
 	if err != nil {
@@ -246,9 +318,9 @@ func ReadLoggerListConfig(filePath string) ([]LoggerList, error) {
 	return loggerList, nil
 }
 
-func ReadLoggerListByParentCode(filePath, parentCode string) ([]LoggerList, error) {
+func ReadLoggerListByParentCode(parentCode string) ([]LoggerList, error) {
 	// Read the logger list configuration
-	loggerList, err := ReadLoggerListConfig(filePath)
+	loggerList, err := ReadLoggerListConfig()
 	if err != nil {
 		return nil, err
 	}

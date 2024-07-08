@@ -18,7 +18,7 @@
   {
     "name": "modbusTCP_02",
     "code": "N000002",
-    "parentCode": "D000001",
+    "parentCode": "D000002",
     "type": "ModbusTCP",
     "ip": "192.168.10.167",
     "port": 502,

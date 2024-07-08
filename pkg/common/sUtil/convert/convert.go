@@ -2,17 +2,34 @@ package convert
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 )
 
-// IntToByte **********************************************************************************
-// ********** 기능		: 정수 값을 바이트로 변환
-// ********** INPUT		: value int - 변환할 정수 값
-// ********** OUTPUT	: byte - 변환된 바이트 값
-// ********** 비고		: 정수 값을 바이트로 캐스팅하여 반환. 데이터 손실의 위험이 있음에 유의
-// ********************************************************************************************
+// IntToByte 정수 값을 바이트로 변환
 func IntToByte(value int) byte {
 	return byte(value)
+}
+
+// InterfaceToFloat interface 값을 float64로 변환하는 함수
+func InterfaceToFloat(val interface{}) float64 {
+	switch v := val.(type) {
+	case string:
+		result, _ := strconv.ParseFloat(v, 64)
+		return result
+	case float64:
+		return v
+	case int:
+		return float64(v)
+	default:
+		return 0
+	}
+}
+
+// StringToFloat 문자열 값을 float64로 변환하는 함수
+func StringToFloat(val string) float64 {
+	result, _ := strconv.ParseFloat(val, 64)
+	return result
 }
 
 // StringToAsciiWord *******************************************************************************
