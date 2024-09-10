@@ -54,8 +54,6 @@ func ReadAndProcessModbusData(client Client, tags []sConfig.Tag, networkCode str
 		var results []byte
 		var err error
 
-		// sSystemLog.Fmt("%s    |||    %d    |||    %d", networkCode, startAddress, quantity)
-
 		// 주소 범위에 따라 적절한 Modbus 함수 호출
 		if startAddress >= 30000 && startAddress < 40000 {
 			results, err = client.ReadInputRegisters(startAddress-30001, quantity)
