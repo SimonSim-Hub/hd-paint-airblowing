@@ -4,6 +4,7 @@ import (
 	"github.com/goburrow/modbus"
 	"iotedge-master/pkg/common/sConfig"
 	"iotedge-master/pkg/common/sSystemLog"
+	"iotedge-master/pkg/communication/sMcProtocol"
 	"iotedge-master/pkg/communication/sModbus"
 	"time"
 )
@@ -39,6 +40,10 @@ func InitReadTagData() {
 					if net.ParentCode == device.Code {
 						go monitorOPCUASettings(net)
 					}
+				case *sConfig.MCProtocolNetwork: // MCProtocol 지원 추가
+					if net.ParentCode == device.Code {
+						go monitorMCProtocolSettings(net)
+					}
 				}
 			}
 		}
@@ -68,14 +73,18 @@ func monitorModbusTCPSettings(network *sConfig.ModbusTCPNetwork) {
 	ticker := time.NewTicker(time.Duration(network.Interval) * time.Millisecond)
 	defer ticker.Stop()
 
+	// 전체 태그 목록을 로드합니다.
 	tags, err := sConfig.ReadTagsConfig()
 	if err != nil {
 		sSystemLog.Errorf("태그 정보 로드 실패: %v", err)
 		return
 	}
 
+	// ModbusTCP 네트워크에 해당하는 태그만 필터링합니다.
+	modbusTags := filterTagsByNetworkCode(tags, network.Code)
+
 	for range ticker.C {
-		if err := sModbus.ReadAndProcessModbusData(client, tags, network.Code); err != nil {
+		if err := sModbus.ReadAndProcessModbusData(client, modbusTags, network.Code); err != nil {
 			sSystemLog.Errorf("Modbus 데이터 처리 중 에러: %v", err)
 		}
 	}
@@ -104,4 +113,43 @@ func monitorOPCUASettings(network *sConfig.OPCUANetwork) {
 			}
 		}
 	}
+}
+
+// monitorMCProtocolSettings 함수는 MC Protocol 네트워크의 태그 데이터를 읽습니다.
+func monitorMCProtocolSettings(network *sConfig.MCProtocolNetwork) {
+	client, err := sMcProtocol.InitMCProtocolClient(network)
+	if err != nil {
+		sSystemLog.Errorf("MC Protocol 클라이언트 초기화 실패: %v", err)
+		return
+	}
+
+	ticker := time.NewTicker(time.Duration(network.Interval) * time.Millisecond)
+	defer ticker.Stop()
+
+	// 전체 태그 목록을 로드합니다.
+	tags, err := sConfig.ReadTagsConfig()
+	if err != nil {
+		sSystemLog.Errorf("태그 정보 로드 실패: %v", err)
+		return
+	}
+
+	// MC Protocol 네트워크에 해당하는 태그만 필터링합니다.
+	mcTags := filterTagsByNetworkCode(tags, network.Code)
+
+	for range ticker.C {
+		if err := sMcProtocol.ReadAndProcessMCProtocolBlocks(client, mcTags, network.Code); err != nil {
+			sSystemLog.Errorf("MC Protocol 데이터 처리 중 에러: %v", err)
+		}
+	}
+}
+
+// filterTagsByNetworkCode 함수는 주어진 네트워크 코드에 해당하는 태그만 반환합니다.
+func filterTagsByNetworkCode(tags []sConfig.Tag, networkCode string) []sConfig.Tag {
+	var filteredTags []sConfig.Tag
+	for _, tag := range tags {
+		if tag.ParentCode == networkCode {
+			filteredTags = append(filteredTags, tag)
+		}
+	}
+	return filteredTags
 }

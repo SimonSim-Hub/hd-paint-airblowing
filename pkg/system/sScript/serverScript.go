@@ -30,7 +30,7 @@ func InitServerScript() {
 
 func initMQTT() {
 	var err error
-	mqttClient, err = sMqtt.ConnectMQTT("tcp://localhost:1883", "your-client-ideeeeeeeee", false, "", "")
+	mqttClient, err = sMqtt.ConnectMQTT("tcp://localhost:1883", "your-client-ideeeeeeeeeee", false, "", "")
 	if err != nil {
 		fmt.Println("MQTT 연결 실패:", err)
 		return

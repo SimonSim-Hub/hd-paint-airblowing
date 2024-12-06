@@ -37,6 +37,28 @@ func GetRegisterLength(tag sConfig.Tag) int {
 	return readLength
 }
 
+// GetMCProtocolRegisterLength 주어진 태그 타입에 따른 MC Protocol에서의 레지스터 길이를 반환합니다.
+func GetMCProtocolRegisterLength(tag sConfig.Tag) int {
+	tagType := strings.ToLower(tag.Type) // 입력 데이터 타입을 소문자로 변환
+	readLength := 0
+
+	switch tagType {
+	case "bool", "int8", "uint8":
+		readLength = 1 // bool, int8, uint8은 1워드(1을 사용)
+	case "int16", "uint16":
+		readLength = 1 // int16, uint16은 MCProtocol에서 1워드(2바이트)를 사용
+	case "int32", "uint32", "float":
+		readLength = 2 // 32비트 유형은 2워드(4바이트)를 사용
+	case "double":
+		readLength = 4 // double 유형은 4워드(8바이트)를 사용
+	case "string":
+		// MCProtocol에서 문자열의 경우, 워드 단위로 처리 (길이를 /2로 변환)
+		readLength = int(tag.Length) / 2
+	}
+
+	return readLength
+}
+
 func SwapBytes(data []byte) ([]byte, error) {
 	// 데이터 길이 검증
 	if len(data) < 2 {

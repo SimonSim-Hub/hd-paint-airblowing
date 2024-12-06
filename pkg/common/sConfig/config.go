@@ -72,6 +72,26 @@ type OPCUANetwork struct {
 	Timeout      int    `json:"timeOut"`
 }
 
+type MCProtocolNetwork struct {
+	Name              string `json:"name"`
+	Code              string `json:"code"`
+	ParentCode        string `json:"parentCode"`
+	Type              string `json:"type"`
+	IP                string `json:"ip"`
+	Port              int    `json:"port"`
+	NetworkNumber     string `json:"networkNumber"`     // 네트워크 번호 추가
+	PCNumber          string `json:"pcNumber"`          // PC 번호 추가
+	UnitIONumber      string `json:"unitIONumber"`      // 유닛 IO 번호 추가
+	UnitStationNumber string `json:"unitStationNumber"` // 유닛 스테이션 번호 추가
+	MqttUrl           string `json:"mqttUrl"`
+	MqttInterval      int    `json:"mqttInterval"`
+	MqttUseYN         bool   `json:"mqttUseYN"`
+	RestApiURL        string `json:"restApiURL"`
+	RestApiUseYN      bool   `json:"restApiUseYN"`
+	Interval          int    `json:"interval"`
+	Timeout           int    `json:"timeOut"`
+}
+
 type Tag struct {
 	Name       string  `json:"name"`
 	Code       string  `json:"code"`
@@ -177,6 +197,8 @@ func ReadNetworksConfig(filePath string) ([]Network, error) {
 			network = &ModbusTCPNetwork{}
 		case "OPCUA":
 			network = &OPCUANetwork{}
+		case "MCProtocol": // MCProtocol 지원 추가
+			network = &MCProtocolNetwork{}
 		default:
 			sSystemLog.Warnf("지원하지 않는 네트워크 유형: %s", networkType)
 			continue

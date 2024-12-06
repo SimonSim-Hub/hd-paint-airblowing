@@ -91,6 +91,7 @@ func applyLogConfig(cfg *SystemLogConfig) {
 	fileMutex.Lock()
 	defer fileMutex.Unlock()
 
+	// 로그 레벨 설정
 	level, err := logrus.ParseLevel(cfg.Level)
 	if err != nil {
 		Fmt("잘못된 로그 레벨: %v\n", err)
@@ -98,16 +99,24 @@ func applyLogConfig(cfg *SystemLogConfig) {
 	}
 	log.SetLevel(level)
 
-	var loc *time.Location
-	loc, err = time.LoadLocation(cfg.Location)
+	// 시간대 설정 (불필요한 loc 제거)
+	_, err = time.LoadLocation(cfg.Location)
 	if err != nil {
-		Fmt("시간대 로드 실패, 기본 시간대를 사용합니다: %v\n", err)
-		loc = time.FixedZone("KST", 9*60*60) // 기본 시간대를 KST (UTC+9)로 설정
+		Fmt("시간대 로드 실패: %v, 기본 시간대를 사용합니다\n", err)
 	}
 
-	currentDate := time.Now().In(loc).Format("2006-01-02")
-	logFilePath := filepath.Join(cfg.Path, fmt.Sprintf("SYSTEM-%s.log", currentDate))
+	// 로그 파일 경로 설정 (항상 동일한 파일 사용)
+	logDir := filepath.Join(".", "logs") // 현재 실행 위치의 logs 디렉토리 사용
+	logFilePath := filepath.Join(logDir, "iotedge-system.log")
 
+	// logs 디렉토리가 없는 경우 생성
+	if _, err := ioutil.ReadDir(logDir); err != nil {
+		if err := ioutil.WriteFile(logDir, nil, 0755); err != nil {
+			Fmt("로그 디렉토리 생성 실패: %v\n", err)
+		}
+	}
+
+	// lumberjackLogger 설정 (파일 이름 고정)
 	if lumberjackLogger == nil {
 		lumberjackLogger = &lumberjack.Logger{
 			Filename:   logFilePath,
@@ -116,6 +125,7 @@ func applyLogConfig(cfg *SystemLogConfig) {
 			MaxAge:     cfg.MaxAge,
 			Compress:   cfg.Compress,
 		}
+
 		log.SetOutput(lumberjackLogger)
 	} else {
 		lumberjackLogger.Filename = logFilePath
@@ -123,6 +133,8 @@ func applyLogConfig(cfg *SystemLogConfig) {
 		lumberjackLogger.MaxBackups = cfg.MaxBackups
 		lumberjackLogger.MaxAge = cfg.MaxAge
 		lumberjackLogger.Compress = cfg.Compress
+
+		log.SetOutput(lumberjackLogger)
 	}
 }
 

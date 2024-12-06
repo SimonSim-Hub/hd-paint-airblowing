@@ -14,6 +14,7 @@ require (
 
 require (
 	github.com/creack/goselect v0.1.2 // indirect
+	github.com/future-architect/go-mcprotocol v0.0.0-20210518065132-abfb4ef2fb9b // indirect
 	github.com/goburrow/serial v0.1.0 // indirect
 	github.com/gorilla/websocket v1.5.0 // indirect
 	github.com/kardianos/service v1.2.2 // indirect
