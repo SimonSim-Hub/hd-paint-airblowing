@@ -1,0 +1,10 @@
+{
+  "level": "info",
+  "path": "logs",
+  "Location": "Asia/Seoul",
+  "maxSize": 10,
+  "maxBackups": 10,
+  "maxAge": 3,
+  "compress": true,
+  "throttleDuration": 60000
+}
