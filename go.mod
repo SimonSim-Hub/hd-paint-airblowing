@@ -1,4 +1,4 @@
-module iotedge-master
+module iotedge-airblowing
 
 go 1.21
 
